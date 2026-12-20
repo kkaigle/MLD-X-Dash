@@ -1,0 +1,1105 @@
+/* ==========================================================================
+   Windows 2000 Professional / NT 5.0 Classic Win32 UI Theme (Light & Dark)
+   Enhanced Readability & High-Contrast Bold Section Hierarchy
+   ========================================================================== */
+
+:root,
+[data-theme='light'] {
+  --win-face: #d4d0c8;
+  --win-face-alt: #c8c3b8;
+  --win-section-bg: #dad6ce;
+  --win-window: #ffffff;
+  --win-window-focus: #fffde6; /* Classic engineering CAD active-input highlight */
+  --win-workspace: #808080;
+  --win-text: #000000;
+  --win-label: #141414;
+  --win-text-muted: #4a4a4a;
+  --win-text-disabled: #808080;
+
+  /* Distinct Bold Section Header Accent */
+  --win-section-header-bg: #c2BEB4;
+  --win-section-title: #0a246a;
+  --win-focus-border: #0a246a;
+  --win-row-focus-bg: rgba(10, 36, 106, 0.09);
+
+  /* 3D Bevel Colors */
+  --bevel-light-outer: #ffffff;
+  --bevel-light-inner: #dfdfdf;
+  --bevel-dark-inner: #808080;
+  --bevel-dark-outer: #383838;
+
+  /* Etched GroupBox & Divider Groove (Stronger contrast so sections pop) */
+  --etch-dark: #6e6b64;
+  --etch-light: #ffffff;
+
+  /* Active Titlebar & Selection Highlight (Classic Win2000 Navy) */
+  --win-title-start: #0a246a;
+  --win-title-end: #a6caf0;
+  --win-title-text: #ffffff;
+  --win-inactive-start: #808080;
+  --win-inactive-end: #b5b5b5;
+
+  --win-highlight: #0a246a;
+  --win-highlight-text: #ffffff;
+
+  --win-checked-bg: #e6e4df;
+
+  --checker-a: #ffffff;
+  --checker-b: #cccccc;
+}
+
+[data-theme='dark'] {
+  --win-face: #2b2d31;
+  --win-face-alt: #222428;
+  --win-section-bg: #303338;
+  --win-window: #181a1d;
+  --win-window-focus: #202834;
+  --win-workspace: #121315;
+  --win-text: #f0f2f5;
+  --win-label: #d8dce3;
+  --win-text-muted: #a0a6b0;
+  --win-text-disabled: #6c7078;
+
+  /* Distinct Bold Section Header Accent */
+  --win-section-header-bg: #202226;
+  --win-section-title: #8ec5ff;
+  --win-focus-border: #6cb2ff;
+  --win-row-focus-bg: rgba(110, 178, 255, 0.13);
+
+  /* 3D Bevel Colors (Dark NT Workstation) */
+  --bevel-light-outer: #545961;
+  --bevel-light-inner: #3d4148;
+  --bevel-dark-inner: #17181b;
+  --bevel-dark-outer: #08090a;
+
+  /* Etched GroupBox & Divider Groove */
+  --etch-dark: #111214;
+  --etch-light: #4b5057;
+
+  /* Active Titlebar & Selection Highlight */
+  --win-title-start: #122b54;
+  --win-title-end: #385f91;
+  --win-title-text: #ffffff;
+  --win-inactive-start: #3c3f45;
+  --win-inactive-end: #52565e;
+
+  --win-highlight: #1f4782;
+  --win-highlight-text: #ffffff;
+
+  --win-checked-bg: #1e2024;
+
+  --checker-a: #26282b;
+  --checker-b: #1b1c1f;
+}
+
+* {
+  box-sizing: border-box;
+  border-radius: 0 !important;
+  user-select: none;
+}
+
+input,
+textarea,
+select {
+  user-select: text;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--win-face);
+  color: var(--win-text);
+  font-family: Tahoma, 'Segoe UI', 'Microsoft Sans Serif', Arial, sans-serif;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+/* Classic Win32 Square Scrollbars */
+::-webkit-scrollbar {
+  width: 16px;
+  height: 16px;
+}
+::-webkit-scrollbar-track {
+  background: var(--win-checked-bg);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--win-face);
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-light-outer),
+    inset -1px -1px 0 var(--bevel-dark-outer),
+    inset 2px 2px 0 var(--bevel-light-inner),
+    inset -2px -2px 0 var(--bevel-dark-inner);
+}
+::-webkit-scrollbar-corner {
+  background: var(--win-face);
+}
+
+/* 3D Bevel Utility Mixins */
+.win-raised {
+  background: var(--win-face);
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-light-outer),
+    inset -1px -1px 0 var(--bevel-dark-outer),
+    inset 2px 2px 0 var(--bevel-light-inner),
+    inset -2px -2px 0 var(--bevel-dark-inner);
+}
+
+.win-raised-thin {
+  background: var(--win-face);
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-light-outer),
+    inset -1px -1px 0 var(--bevel-dark-inner);
+}
+
+.win-sunken {
+  background: var(--win-window);
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-dark-inner),
+    inset -1px -1px 0 var(--bevel-light-outer),
+    inset 2px 2px 0 var(--bevel-dark-outer),
+    inset -2px -2px 0 var(--bevel-light-inner);
+}
+
+/* App Shell */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: var(--win-face);
+  padding: 2px;
+}
+
+/* ==========================================================================
+   Win2000 Menu Bar
+   ========================================================================== */
+.win-menubar {
+  height: 23px;
+  min-height: 23px;
+  display: flex;
+  align-items: center;
+  padding: 0 2px;
+  background: var(--win-face);
+  border-bottom: 1px solid var(--etch-dark);
+  position: relative;
+  z-index: 500;
+}
+
+.win-menu-trigger {
+  position: relative;
+}
+
+.win-menu-btn {
+  height: 21px;
+  padding: 0 8px;
+  border: none;
+  background: transparent;
+  color: var(--win-text);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: default;
+  display: inline-flex;
+  align-items: center;
+}
+
+.win-menu-btn:hover {
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-light-outer),
+    inset -1px -1px 0 var(--bevel-dark-inner);
+}
+
+.win-menu-btn.open {
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-dark-inner),
+    inset -1px -1px 0 var(--bevel-light-outer);
+}
+
+.win-menu-popup {
+  position: absolute;
+  top: 21px;
+  left: 0;
+  min-width: 210px;
+  padding: 3px;
+  background: var(--win-face);
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-light-outer),
+    inset -1px -1px 0 var(--bevel-dark-outer),
+    inset 2px 2px 0 var(--bevel-light-inner),
+    inset -2px -2px 0 var(--bevel-dark-inner),
+    2px 2px 0 rgba(0, 0, 0, 0.35);
+  z-index: 900;
+}
+
+.win-menu-item {
+  width: 100%;
+  height: 22px;
+  padding: 0 10px 0 22px;
+  border: none;
+  background: transparent;
+  color: var(--win-text);
+  font-family: inherit;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: default;
+  text-align: left;
+  position: relative;
+}
+
+.win-menu-item:hover,
+.win-menu-subwrap:hover > .win-menu-item {
+  background: var(--win-highlight);
+  color: var(--win-highlight-text);
+}
+
+.win-menu-subwrap {
+  position: relative;
+  width: 100%;
+}
+
+.win-menu-flyout {
+  display: none;
+  position: absolute;
+  left: calc(100% - 2px);
+  top: -3px;
+  min-width: 255px;
+  padding: 3px;
+  background: var(--win-face);
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-light-outer),
+    inset -1px -1px 0 var(--bevel-dark-outer),
+    inset 2px 2px 0 var(--bevel-light-inner),
+    inset -2px -2px 0 var(--bevel-dark-inner),
+    2px 2px 0 rgba(0, 0, 0, 0.38);
+  z-index: 950;
+}
+
+.win-menu-subwrap:hover > .win-menu-flyout {
+  display: block;
+}
+
+.win-menu-check {
+  position: absolute;
+  left: 6px;
+  font-weight: 700;
+}
+
+.win-menu-sep {
+  height: 2px;
+  margin: 3px 2px;
+  border-top: 1px solid var(--etch-dark);
+  border-bottom: 1px solid var(--etch-light);
+}
+
+/* ==========================================================================
+   Win2000 Raised Rebar / ToolbarWindow32
+   ========================================================================== */
+.win-toolbar {
+  height: 30px;
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 4px;
+  background: var(--win-face);
+  border-top: 1px solid var(--etch-light);
+  border-bottom: 1px solid var(--etch-dark);
+  gap: 3px;
+}
+
+.win-toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.win-toolbar-grip {
+  width: 3px;
+  height: 20px;
+  margin-right: 4px;
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-light-outer),
+    inset -1px -1px 0 var(--bevel-dark-inner);
+}
+
+.win-vsep {
+  width: 2px;
+  height: 20px;
+  margin: 0 4px;
+  border-left: 1px solid var(--etch-dark);
+  border-right: 1px solid var(--etch-light);
+}
+
+/* Standard Win32 PushButton */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 10px;
+  border: none;
+  background: var(--win-face);
+  color: var(--win-text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: default;
+  white-space: nowrap;
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-light-outer),
+    inset -1px -1px 0 var(--bevel-dark-outer),
+    inset 2px 2px 0 var(--bevel-light-inner),
+    inset -2px -2px 0 var(--bevel-dark-inner);
+}
+
+.btn:active:not(:disabled),
+.btn-active {
+  background: var(--win-checked-bg);
+  font-weight: 700;
+  padding-top: 1px;
+  padding-left: 11px;
+  padding-right: 9px;
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-dark-outer),
+    inset -1px -1px 0 var(--bevel-light-outer),
+    inset 2px 2px 0 var(--bevel-dark-inner),
+    inset -2px -2px 0 var(--bevel-light-inner);
+}
+
+.btn:disabled {
+  color: var(--win-text-disabled);
+}
+
+.btn-primary {
+  font-weight: 700;
+  outline: 1px solid #000000;
+  outline-offset: -1px;
+}
+
+.btn-sm {
+  height: 22px;
+  padding: 0 7px;
+  font-size: 11.5px;
+}
+
+.btn-sm:active:not(:disabled),
+.btn-sm.btn-active {
+  padding-left: 8px;
+  padding-right: 6px;
+}
+
+/* Flat Toolbar Button */
+.tbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 23px;
+  padding: 0 7px;
+  border: none;
+  background: transparent;
+  color: var(--win-text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: default;
+  white-space: nowrap;
+}
+
+.tbtn:hover:not(:disabled) {
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-light-outer),
+    inset -1px -1px 0 var(--bevel-dark-inner);
+}
+
+.tbtn:active:not(:disabled),
+.tbtn.active {
+  background: var(--win-checked-bg);
+  font-weight: 700;
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-dark-inner),
+    inset -1px -1px 0 var(--bevel-light-outer);
+}
+
+/* ==========================================================================
+   Main 3-Column Win32 Splitter Workspace
+   ========================================================================== */
+.workspace-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 280px 1fr 405px;
+  gap: 4px;
+  padding: 3px 1px;
+  min-height: 0;
+  background: var(--win-face);
+}
+
+/* Win2000 Active Child Window Titlebar */
+.win-titlebar {
+  height: 21px;
+  min-height: 21px;
+  padding: 0 3px 0 6px;
+  background: linear-gradient(90deg, var(--win-title-start), var(--win-title-end));
+  color: var(--win-title-text);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.win-caption-btn {
+  width: 16px;
+  height: 15px;
+  padding: 0;
+  border: none;
+  background: var(--win-face);
+  color: var(--win-text);
+  font-family: Tahoma, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-light-outer),
+    inset -1px -1px 0 var(--bevel-dark-outer),
+    inset 2px 2px 0 var(--bevel-light-inner),
+    inset -2px -2px 0 var(--bevel-dark-inner);
+}
+
+.win-caption-btn:active {
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-dark-outer),
+    inset -1px -1px 0 var(--bevel-light-outer);
+}
+
+/* Left Pane */
+.left-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  padding: 4px;
+  background: var(--win-face);
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-light-outer),
+    inset -1px -1px 0 var(--bevel-dark-outer),
+    inset 2px 2px 0 var(--bevel-light-inner),
+    inset -2px -2px 0 var(--bevel-dark-inner);
+}
+
+.preset-tree-box {
+  height: 225px;
+  overflow-y: auto;
+  padding: 2px;
+  background: var(--win-window);
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-dark-inner),
+    inset -1px -1px 0 var(--bevel-light-outer),
+    inset 2px 2px 0 var(--bevel-dark-outer),
+    inset -2px -2px 0 var(--bevel-light-inner);
+}
+
+.tree-cat-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 5px;
+  border: none;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.22);
+  background: var(--win-section-header-bg);
+  color: var(--win-section-title);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: left;
+  cursor: default;
+}
+
+.tree-cat-sign {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--win-text-muted);
+  background: var(--win-window);
+  color: var(--win-text);
+  font-family: Consolas, monospace;
+  font-size: 10px;
+  line-height: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tree-preset-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 2px 4px 2px 16px;
+  min-height: 22px;
+  color: var(--win-text);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: default;
+}
+
+.tree-preset-row:hover {
+  background: var(--win-row-focus-bg);
+}
+
+.tree-preset-row.active {
+  background: var(--win-highlight);
+  color: var(--win-highlight-text);
+}
+
+/* Sunken Win32 ListView / ListBox */
+.layer-listbox {
+  flex: 1;
+  overflow-y: auto;
+  padding: 2px;
+  background: var(--win-window);
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-dark-inner),
+    inset -1px -1px 0 var(--bevel-light-outer),
+    inset 2px 2px 0 var(--bevel-dark-outer),
+    inset -2px -2px 0 var(--bevel-light-inner);
+}
+
+.layer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 5px;
+  min-height: 25px;
+  color: var(--win-text);
+  cursor: default;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.15);
+}
+
+.layer-row.selected {
+  background: var(--win-highlight);
+  color: var(--win-highlight-text);
+}
+
+.layer-row-title {
+  font-weight: 700;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.layer-row.selected .layer-row-meta {
+  color: #e2e8f0;
+}
+
+.layer-row-meta {
+  font-size: 11px;
+  color: var(--win-text-muted);
+}
+
+.mini-icon-btn {
+  width: 20px;
+  height: 19px;
+  padding: 0;
+  border: none;
+  background: var(--win-face);
+  color: var(--win-text);
+  font-weight: 700;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-light-outer),
+    inset -1px -1px 0 var(--bevel-dark-outer);
+}
+
+.mini-icon-btn:active {
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-dark-outer),
+    inset -1px -1px 0 var(--bevel-light-outer);
+}
+
+/* ==========================================================================
+   Center Column: MDI Texture Sheet Well + Child Gauge Preview Window
+   ========================================================================== */
+.center-area {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.canvas-frame {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 2px;
+  background: var(--win-face);
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-light-outer),
+    inset -1px -1px 0 var(--bevel-dark-outer),
+    inset 2px 2px 0 var(--bevel-light-inner),
+    inset -2px -2px 0 var(--bevel-dark-inner);
+}
+
+.canvas-toolbar {
+  height: 28px;
+  min-height: 28px;
+  background: var(--win-face);
+  border-bottom: 1px solid var(--etch-dark);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 5px;
+  gap: 4px;
+}
+
+.sheet-viewport {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  cursor: default;
+  background: var(--win-workspace);
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-dark-inner),
+    inset -1px -1px 0 var(--bevel-light-outer),
+    inset 2px 2px 0 var(--bevel-dark-outer),
+    inset -2px -2px 0 var(--bevel-light-inner);
+}
+
+.sheet-viewport.dragging {
+  cursor: move;
+}
+
+.checkerboard-bg {
+  background-image:
+    linear-gradient(45deg, var(--checker-b) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--checker-b) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--checker-b) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--checker-b) 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  background-color: var(--checker-a);
+}
+
+/* Docked Win2000 Child Window for Gauge Preview */
+.preview-dock {
+  height: 280px;
+  min-height: 246px;
+  padding: 3px;
+  background: var(--win-face);
+  display: flex;
+  flex-direction: column;
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-light-outer),
+    inset -1px -1px 0 var(--bevel-dark-outer),
+    inset 2px 2px 0 var(--bevel-light-inner),
+    inset -2px -2px 0 var(--bevel-dark-inner);
+}
+
+.preview-dock.collapsed {
+  height: 27px;
+  min-height: 27px;
+}
+
+.preview-body {
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding: 6px 4px 3px;
+  min-height: 0;
+}
+
+.preview-canvas-wrap {
+  height: 100%;
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-dark-inner),
+    inset -1px -1px 0 var(--bevel-light-outer),
+    inset 2px 2px 0 var(--bevel-dark-outer),
+    inset -2px -2px 0 var(--bevel-light-inner);
+}
+
+.preview-controls {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* ==========================================================================
+   Right Column: Win32 SysTabControl32 Property Sheet Inspector
+   ========================================================================== */
+.right-inspector {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 4px;
+  background: var(--win-face);
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-light-outer),
+    inset -1px -1px 0 var(--bevel-dark-outer),
+    inset 2px 2px 0 var(--bevel-light-inner),
+    inset -2px -2px 0 var(--bevel-dark-inner);
+}
+
+.win-tabs {
+  display: flex;
+  align-items: flex-end;
+  padding-left: 2px;
+  height: 25px;
+  position: relative;
+  z-index: 2;
+}
+
+.win-tab {
+  height: 22px;
+  padding: 0 9px;
+  margin-right: 1px;
+  border: none;
+  background: var(--win-face-alt);
+  color: var(--win-text-muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: default;
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-light-outer),
+    inset -1px 0 0 var(--bevel-dark-outer),
+    inset 2px 2px 0 var(--bevel-light-inner),
+    inset -2px 0 0 var(--bevel-dark-inner);
+}
+
+.win-tab:hover {
+  color: var(--win-text);
+}
+
+.win-tab.active {
+  height: 25px;
+  background: var(--win-face);
+  color: var(--win-section-title);
+  font-weight: 700;
+  margin-bottom: -2px;
+  padding-bottom: 2px;
+  z-index: 3;
+}
+
+.win-tab-page {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 8px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--win-face);
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-light-outer),
+    inset -1px -1px 0 var(--bevel-dark-outer),
+    inset 2px 2px 0 var(--bevel-light-inner),
+    inset -2px -2px 0 var(--bevel-dark-inner);
+}
+
+/* ==========================================================================
+   High-Contrast Bold Section GroupBox (<fieldset class="win-groupbox">)
+   ========================================================================== */
+.win-groupbox {
+  margin: 0;
+  padding: 9px 9px 10px;
+  background: var(--win-section-bg);
+  border: 1px solid var(--etch-dark);
+  border-top: 2px solid var(--win-section-title);
+  box-shadow:
+    inset 1px 0 0 var(--etch-light),
+    inset 0 -1px 0 var(--etch-light),
+    1px 1px 0 var(--etch-light);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.win-groupbox > legend {
+  padding: 1px 7px;
+  background: var(--win-section-header-bg);
+  color: var(--win-section-title);
+  font-weight: 700;
+  font-size: 12.5px;
+  letter-spacing: 0.2px;
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-light-outer),
+    inset -1px -1px 0 var(--bevel-dark-inner);
+}
+
+/* Ensure checkboxes placed inside <legend> also render bold and prominent */
+.win-groupbox > legend .checkbox-row {
+  color: var(--win-section-title);
+  font-weight: 700;
+  font-size: 12.5px;
+}
+
+/* ==========================================================================
+   Form Controls & Active-Setting Highlight Rows
+   ========================================================================== */
+.field-row {
+  display: grid;
+  grid-template-columns: 114px 1fr;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 3px;
+}
+
+/* Highlight the entire row & bold the setting name when editing that setting */
+.field-row:focus-within,
+.field-stack:focus-within {
+  background: var(--win-row-focus-bg);
+  outline: 1px dotted var(--win-focus-border);
+}
+
+.field-row:focus-within .field-label,
+.field-stack:focus-within .field-label {
+  color: var(--win-section-title);
+  font-weight: 700;
+}
+
+.field-row-2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.field-row-3col {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 6px;
+}
+
+.field-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 2px 3px;
+}
+
+.field-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--win-label);
+}
+
+.input,
+.select {
+  width: 100%;
+  height: 23px;
+  padding: 1px 5px;
+  border: none;
+  background: var(--win-window);
+  color: var(--win-text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  outline: none;
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-dark-inner),
+    inset -1px -1px 0 var(--bevel-light-outer),
+    inset 2px 2px 0 var(--bevel-dark-outer),
+    inset -2px -2px 0 var(--bevel-light-inner);
+}
+
+.input:focus,
+.select:focus {
+  background: var(--win-window-focus);
+  box-shadow:
+    inset 1px 1px 0 var(--win-focus-border),
+    inset -1px -1px 0 var(--win-focus-border),
+    inset 2px 2px 0 var(--bevel-dark-outer),
+    inset -2px -2px 0 var(--bevel-light-inner);
+}
+
+.input-mono {
+  font-family: Consolas, 'Lucida Console', 'Courier New', monospace;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.color-field {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.color-swatch {
+  width: 26px;
+  height: 23px;
+  padding: 2px;
+  border: none;
+  background: var(--win-face);
+  cursor: default;
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-light-outer),
+    inset -1px -1px 0 var(--bevel-dark-outer),
+    inset 2px 2px 0 var(--bevel-light-inner),
+    inset -2px -2px 0 var(--bevel-dark-inner);
+}
+
+.checkbox-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--win-text);
+  cursor: default;
+  padding: 1px 2px;
+}
+
+.checkbox-row input[type='checkbox'] {
+  margin: 0;
+  width: 14px;
+  height: 14px;
+}
+
+/* Sub-Item Etched Frame inside GroupBox (Arcs, Text Labels, Cutouts) */
+.sub-item-box {
+  padding: 7px;
+  background: var(--win-face-alt);
+  border-left: 3px solid var(--win-section-title);
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-dark-inner),
+    inset -1px -1px 0 var(--bevel-light-outer);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sub-item-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--etch-dark);
+}
+
+.sub-item-badge {
+  font-weight: 700;
+  font-size: 11px;
+  color: var(--win-section-title);
+  white-space: nowrap;
+}
+
+/* Win32 Trackbar Range Input */
+input[type='range'].win-trackbar {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 22px;
+  background: transparent;
+}
+
+input[type='range'].win-trackbar::-webkit-slider-runnable-track {
+  height: 5px;
+  background: var(--win-window);
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-dark-outer),
+    inset -1px -1px 0 var(--bevel-light-outer);
+}
+
+input[type='range'].win-trackbar::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 20px;
+  margin-top: -8px;
+  background: var(--win-face);
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-light-outer),
+    inset -1px -1px 0 var(--bevel-dark-outer),
+    inset 2px 2px 0 var(--bevel-light-inner),
+    inset -2px -2px 0 var(--bevel-dark-inner);
+}
+
+/* ==========================================================================
+   Win2000 Sunken Multi-Pane Status Bar
+   ========================================================================== */
+.win-statusbar {
+  height: 23px;
+  min-height: 23px;
+  display: grid;
+  grid-template-columns: 1fr 190px 240px 145px 130px;
+  gap: 2px;
+  padding-top: 1px;
+  background: var(--win-face);
+}
+
+.win-status-pane {
+  padding: 0 7px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--win-text);
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-dark-inner),
+    inset -1px -1px 0 var(--bevel-light-outer);
+}
+
+/* ==========================================================================
+   Win2000 Modal Dialog Box
+   ========================================================================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.32);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.win-dialog {
+  width: 490px;
+  max-width: 95vw;
+  padding: 3px;
+  background: var(--win-face);
+  box-shadow:
+    inset 1px 1px 0 var(--bevel-light-outer),
+    inset -1px -1px 0 var(--bevel-dark-outer),
+    inset 2px 2px 0 var(--bevel-light-inner),
+    inset -2px -2px 0 var(--bevel-dark-inner),
+    4px 4px 0 rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+}
+
+.win-dialog-body {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
