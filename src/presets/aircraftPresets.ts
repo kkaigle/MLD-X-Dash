@@ -3093,89 +3093,50 @@ export function createGaugeFromPreset(
   return g;
 }
 
-export type SheetTemplateId =
-  | 'standard_six_pack'
-  | 'c402_twin_cluster'
-  | 'single_engine_full'
-  | 'hydraulic_cabin_ice'
-  | 'master_4k_all'
-  | 'blank_empty';
+export type AircraftProfileId = 'c402c' | 'c172s' | 'pressurized_twin';
 
-export interface SheetTemplateMeta {
-  id: SheetTemplateId;
+export interface AircraftProfileMeta {
+  id: AircraftProfileId;
   label: string;
-  defaultWidth: number;
-  defaultHeight: number;
-  gaugeCountLabel: string;
-  description: string;
-  includedSummary: string;
+  sixPackSummary: string;
+  engineSummary: string;
+  systemsSummary: string;
+  placardText: string;
 }
 
-export const SHEET_TEMPLATES: SheetTemplateMeta[] = [
+export const AIRCRAFT_PROFILES: AircraftProfileMeta[] = [
   {
-    id: 'standard_six_pack',
-    label: 'Standard Flight "Six-Pack" (Basic-T)',
-    defaultWidth: 2048,
-    defaultHeight: 2048,
-    gaugeCountLabel: '6 Primary Instruments',
-    description:
-      'Classic 2×3 primary flight arrangement: Top row (Airspeed, Artificial Horizon, Altimeter) and Bottom row (Turn Coordinator, Magnetic Compass, Vertical Speed).',
-    includedSummary:
-      'ASI • Artificial Horizon • Altimeter • Turn Coordinator • Magnetic Compass • VSI',
+    id: 'c402c',
+    label: 'Cessna 402C Businessliner / Utililiner (TSIO-520-VB Twin)',
+    sixPackSummary:
+      'C402C ASI (40–260 KIAS, Vmca 80 red, Vyse 104 blue, Vne 235 red) • KI-256 Flight Director • Altimeter • Turn Coord • Compass • ±3000 fpm VSI',
+    engineSummary:
+      'C402 Dual EGT )( • Left & Right 3-in-1 (Oil PSI / CYL °F / Oil Temp) • Dual MP (15–29.6 / 39 redline) • Dual RPM (2100–2450 / 2700) • Dual Fuel Flow (0–240 PPH) • Dual Fuel Qty (0–100 Gal)',
+    systemsSummary:
+      'C402 Dual Amps )( • De-Ice Boot Press • L & R Cowl Flaps • Fire Ext Press • Cabin Temp • Cabin Heat/Defrost',
+    placardText: 'MANEUVERING SPEED 148 KIAS  •  NO SMOKING',
   },
   {
-    id: 'c402_twin_cluster',
-    label: 'Cessna 402 Twin-Engine Combined Cluster',
-    defaultWidth: 2048,
-    defaultHeight: 2048,
-    gaugeCountLabel: '9 Combined Twin Gauges',
-    description:
-      'Authentic Cessna 402 multi-engine strip & cluster instruments: Dual EGT Inward )(, Left & Right 3-in-1 (Oil PSI / CYL °F / Oil Temp), Dual Manifold Press, Dual RPM, Dual Fuel Flow, Dual Fuel Qty, and Dual Amps.',
-    includedSummary:
-      'Dual EGT )( • L & R 3-in-1 Oil/CHT/Temp • Dual MP • Dual RPM • Dual Fuel Flow • CM2696-1 Fuel Qty • Dual Amps )( • Fire Ext',
+    id: 'c172s',
+    label: 'Cessna 172S Skyhawk (Single-Engine IO-360)',
+    sixPackSummary:
+      'GA ASI (40–200 KIAS, Vso–Vfe 40–85, Vne 163) • Football Mask Horizon • Altimeter • Turn Coord • Compass • ±2000 fpm VSI',
+    engineSummary:
+      'Single RPM Tachometer (Hobbs) • Dual L/R Fuel Qty • Oil Pressure • Oil Temperature • Fuel Pressure/Flow',
+    systemsSummary:
+      'Cabin Heat / Defrost • Cabin Temp (°F) • Fire Ext Press',
+    placardText: 'MANEUVERING SPEED 105 KIAS  •  NO SMOKING',
   },
   {
-    id: 'single_engine_full',
-    label: 'Single-Engine GA Panel (6-Pack + Engine)',
-    defaultWidth: 2048,
-    defaultHeight: 2048,
-    gaugeCountLabel: '11 Instruments',
-    description:
-      'Standard Flight Six-Pack combined with Single-Engine RPM Tachometer, CM2696-1 Dual Fuel Quantity, Oil Pressure, Oil Temp, and Fuel Pressure.',
-    includedSummary:
-      'Standard 6-Pack + Tachometer • Dual Fuel Qty • Oil Press • Oil Temp • Fuel Press',
-  },
-  {
-    id: 'hydraulic_cabin_ice',
-    label: 'Hydraulics, Cabin & Known-Icing Sheet',
-    defaultWidth: 2048,
-    defaultHeight: 2048,
-    gaugeCountLabel: '7 Utility & Cabin Gauges',
-    description:
-      'Auxiliary systems sheet with Landing Gear/Flap Hydraulic Pressure, MIL-H-5606 Fluid Sight Glass, De-Ice Boot Pressure, Cabin Altitude, Temp, Heat/Defrost, and Warning Lens.',
-    includedSummary:
-      'Hydraulic Press • Fluid Sight Tube • De-Ice Press • Cabin Alt • Cabin Temp • Cabin Heat • Cabin Press Warn',
-  },
-  {
-    id: 'master_4k_all',
-    label: 'Complete C402 Master Cockpit Atlas (4K)',
-    defaultWidth: 4096,
-    defaultHeight: 4096,
-    gaugeCountLabel: '20 Full-Cockpit Gauges',
-    description:
-      'High-resolution 4096×4096 single-sheet master atlas combining the Standard Flight Six-Pack, C402 Dual EGT )(, L/R 3-in-1 Clusters, Dual MP/RPM/Fuel, Hydraulics, Cabin, and De-Ice gauges.',
-    includedSummary:
-      'Full 6-Pack + C402 Dual EGT )( + L/R 3-in-1 Clusters + Dual MP/RPM/Fuel + Hydraulics + Cabin + De-Ice',
-  },
-  {
-    id: 'blank_empty',
-    label: 'Blank Empty Sheet (Custom Layout)',
-    defaultWidth: 2048,
-    defaultHeight: 2048,
-    gaugeCountLabel: '0 Instruments',
-    description:
-      'Start with a clean empty texture sheet and manually add only the specific instruments and placards your aircraft needs.',
-    includedSummary: 'Empty canvas ready for custom gauge placement',
+    id: 'pressurized_twin',
+    label: 'Pressurized Cabin Twin / Light Turboprop',
+    sixPackSummary:
+      'Twin ASI (40–260 KIAS + Blue Line) • 3D Gyro Ball Horizon • Altimeter • Turn Coord • Compass • ±3000 fpm VSI',
+    engineSummary:
+      'Dual EGT/TIT )( • L & R 3-in-1 Oil/Temp • Dual RPM • Dual MP • Dual Fuel Flow • Dual Fuel Qty',
+    systemsSummary:
+      'Cabin Altitude (0–25k ft) • Cabin Press Warning Lens • Hydraulic Press • Fluid Sight Tube • De-Ice Press • Dual Amps )(',
+    placardText: 'MAX DIFF PRESS 5.0 PSI  •  FASTEN SEAT BELTS',
   },
 ];
 
@@ -3193,166 +3154,215 @@ function makeNamedPreset(
   return g;
 }
 
-export function createProjectFromSheetTemplate(
-  templateId: SheetTemplateId,
-  overrideResolution?: { width: number; height: number },
-  transparentBackground = false
+export interface ComposablePanelOptions {
+  aircraft: AircraftProfileId;
+  includeSixPack: boolean;
+  includeEngines: boolean;
+  includeSystems: boolean;
+  includePlacard: boolean;
+}
+
+export function buildComposableAircraftGauges(
+  opts: ComposablePanelOptions
+): GaugeItem[] {
+  const list: GaugeItem[] = [];
+  const dPrimary = 680;
+  const dEngine = 580;
+  const dSub = 440;
+
+  if (opts.aircraft === 'c402c') {
+    if (opts.includeSixPack) {
+      list.push(
+        createGaugeFromPreset('asi_c402', 0, 0, dPrimary),
+        createGaugeFromPreset('attitude_fd', 0, 0, dPrimary),
+        createGaugeFromPreset('altimeter', 0, 0, dPrimary),
+        createGaugeFromPreset('turn_coordinator', 0, 0, dPrimary),
+        createGaugeFromPreset('heading', 0, 0, dPrimary),
+        createGaugeFromPreset('vsi_3000', 0, 0, dPrimary)
+      );
+    }
+    if (opts.includeEngines) {
+      list.push(
+        createGaugeFromPreset('twin_manifold_press', 0, 0, dEngine),
+        createGaugeFromPreset('twin_rpm_dual', 0, 0, dEngine),
+        createGaugeFromPreset('twin_fuel_flow', 0, 0, dEngine),
+        createGaugeFromPreset('c402_dual_egt', 0, 0, dEngine),
+        makeNamedPreset(
+          'c402_tri_oil_cht',
+          'Left 3-in-1 (Oil PSI / CYL / Temp)',
+          0,
+          0,
+          dEngine
+        ),
+        makeNamedPreset(
+          'c402_tri_oil_cht',
+          'Right 3-in-1 (Oil PSI / CYL / Temp)',
+          0,
+          0,
+          dEngine
+        ),
+        createGaugeFromPreset('dual_fuel_qty', 0, 0, dEngine)
+      );
+    }
+    if (opts.includeSystems) {
+      list.push(
+        createGaugeFromPreset('c402_dual_amps', 0, 0, dSub),
+        createGaugeFromPreset('ice_detector', 0, 0, dSub),
+        makeNamedPreset('cowl_flap', 'Left Cowl Flap Pos', 0, 0, dSub),
+        makeNamedPreset('cowl_flap', 'Right Cowl Flap Pos', 0, 0, dSub),
+        createGaugeFromPreset('fire_ext_press', 0, 0, dSub),
+        createGaugeFromPreset('cabin_temp', 0, 0, dSub),
+        createGaugeFromPreset('cabin_heat', 0, 0, dSub)
+      );
+    }
+  } else if (opts.aircraft === 'c172s') {
+    if (opts.includeSixPack) {
+      list.push(
+        createGaugeFromPreset('asi', 0, 0, dPrimary),
+        createGaugeFromPreset('attitude', 0, 0, dPrimary),
+        createGaugeFromPreset('altimeter', 0, 0, dPrimary),
+        createGaugeFromPreset('turn_coordinator', 0, 0, dPrimary),
+        createGaugeFromPreset('heading', 0, 0, dPrimary),
+        createGaugeFromPreset('vsi', 0, 0, dPrimary)
+      );
+    }
+    if (opts.includeEngines) {
+      const c172Fuel = createGaugeFromPreset('dual_fuel_qty', 0, 0, dEngine);
+      c172Fuel.name = 'Dual Fuel Qty (0–26 Gal L/R)';
+      c172Fuel.scale.maxValue = 26;
+      c172Fuel.arcs[1].endValue = 26;
+      c172Fuel.ticks.major.step = 6.5;
+      c172Fuel.ticks.medium.step = 3.25;
+      c172Fuel.numbers.step = 6.5;
+      c172Fuel.numbers.endAtValue = 26;
+      c172Fuel.numbers.customOverrides = '0=E, 6.5=1/4, 13=1/2, 19.5=3/4, 26=F';
+      c172Fuel.needle.testValue = 19.5;
+
+      list.push(
+        createGaugeFromPreset('rpm', 0, 0, dEngine),
+        c172Fuel,
+        createGaugeFromPreset('oil_press', 0, 0, dSub),
+        createGaugeFromPreset('oil_temp', 0, 0, dSub),
+        createGaugeFromPreset('fuel_press', 0, 0, dSub)
+      );
+    }
+    if (opts.includeSystems) {
+      list.push(
+        createGaugeFromPreset('cabin_heat', 0, 0, dSub),
+        createGaugeFromPreset('cabin_temp', 0, 0, dSub),
+        createGaugeFromPreset('fire_ext_press', 0, 0, dSub)
+      );
+    }
+  } else {
+    // pressurized_twin
+    if (opts.includeSixPack) {
+      list.push(
+        createGaugeFromPreset('asi_c402', 0, 0, dPrimary),
+        createGaugeFromPreset('attitude_ball', 0, 0, dPrimary),
+        createGaugeFromPreset('altimeter', 0, 0, dPrimary),
+        createGaugeFromPreset('turn_coordinator', 0, 0, dPrimary),
+        createGaugeFromPreset('heading', 0, 0, dPrimary),
+        createGaugeFromPreset('vsi_3000', 0, 0, dPrimary)
+      );
+    }
+    if (opts.includeEngines) {
+      list.push(
+        createGaugeFromPreset('twin_manifold_press', 0, 0, dEngine),
+        createGaugeFromPreset('twin_rpm_dual', 0, 0, dEngine),
+        createGaugeFromPreset('twin_fuel_flow', 0, 0, dEngine),
+        createGaugeFromPreset('c402_dual_egt', 0, 0, dEngine),
+        makeNamedPreset(
+          'c402_tri_oil_cht',
+          'Left 3-in-1 (Oil / Temp)',
+          0,
+          0,
+          dEngine
+        ),
+        makeNamedPreset(
+          'c402_tri_oil_cht',
+          'Right 3-in-1 (Oil / Temp)',
+          0,
+          0,
+          dEngine
+        ),
+        createGaugeFromPreset('dual_fuel_qty', 0, 0, dEngine)
+      );
+    }
+    if (opts.includeSystems) {
+      list.push(
+        createGaugeFromPreset('cabin_alt', 0, 0, dSub),
+        createGaugeFromPreset('cabin_press_warn', 0, 0, dSub),
+        createGaugeFromPreset('hyd_press', 0, 0, dSub),
+        createGaugeFromPreset('fluid_sight', 0, 0, dSub),
+        createGaugeFromPreset('ice_detector', 0, 0, dSub),
+        createGaugeFromPreset('c402_dual_amps', 0, 0, dSub)
+      );
+    }
+  }
+
+  return list;
+}
+
+export function buildComposableAircraftSheet(
+  opts: ComposablePanelOptions,
+  resolution: { width: number; height: number },
+  transparentBackground: boolean,
+  equalSizePacking = false,
+  gapPx = 2
 ): {
   sheet: TextureSheetConfig;
   gauges: GaugeItem[];
 } {
-  const meta =
-    SHEET_TEMPLATES.find((t) => t.id === templateId) ?? SHEET_TEMPLATES[0];
-  const baseW = meta.defaultWidth;
-  const baseH = meta.defaultHeight;
-  const targetW = overrideResolution?.width ?? baseW;
-  const targetH = overrideResolution?.height ?? baseH;
+  const profile =
+    AIRCRAFT_PROFILES.find((p) => p.id === opts.aircraft) ??
+    AIRCRAFT_PROFILES[0];
+  let gauges = buildComposableAircraftGauges(opts);
 
-  let projectName = 'Standard_Six_Pack_2K';
-  let gauges: GaugeItem[] = [];
-  let includePlacard = true;
-
-  if (templateId === 'standard_six_pack') {
-    projectName = 'Standard_Six_Pack';
-    const d = 681;
-    gauges = [
-      createGaugeFromPreset('asi', 0, 0, d),
-      createGaugeFromPreset('attitude', 0, 0, d),
-      createGaugeFromPreset('altimeter', 0, 0, d),
-      createGaugeFromPreset('turn_coordinator', 0, 0, d),
-      createGaugeFromPreset('heading', 0, 0, d),
-      createGaugeFromPreset('vsi', 0, 0, d),
-    ];
-    gauges = autoPackUniformTight(gauges, targetW, targetH, 2);
-  } else if (templateId === 'c402_twin_cluster') {
-    projectName = 'Cessna_402_Twin_Engine_Sheet';
-    const d = 681;
-    // 3x3 tight grid filling 99.9% of 2048x2048! Top row matches the exact photo (Dual EGT, Left 3-in-1, Right 3-in-1)!
-    gauges = [
-      createGaugeFromPreset('c402_dual_egt', 0, 0, d),
-      makeNamedPreset(
-        'c402_tri_oil_cht',
-        'Left 3-in-1 (Oil PSI / CYL / Temp)',
-        0,
-        0,
-        d
-      ),
-      makeNamedPreset(
-        'c402_tri_oil_cht',
-        'Right 3-in-1 (Oil PSI / CYL / Temp)',
-        0,
-        0,
-        d
-      ),
-      createGaugeFromPreset('twin_manifold_press', 0, 0, d),
-      createGaugeFromPreset('twin_rpm_dual', 0, 0, d),
-      createGaugeFromPreset('twin_fuel_flow', 0, 0, d),
-      createGaugeFromPreset('dual_fuel_qty', 0, 0, d),
-      createGaugeFromPreset('c402_dual_amps', 0, 0, d),
-      createGaugeFromPreset('fire_ext_press', 0, 0, d),
-    ];
-    gauges = autoPackUniformTight(gauges, targetW, targetH, 2);
-  } else if (templateId === 'single_engine_full') {
-    projectName = 'Single_Engine_SixPack_Panel';
-    const dMain = 600;
-    const dMed = 460;
-    const dSub = 360;
-    gauges = [
-      createGaugeFromPreset('asi', 0, 0, dMain),
-      createGaugeFromPreset('attitude', 0, 0, dMain),
-      createGaugeFromPreset('altimeter', 0, 0, dMain),
-      createGaugeFromPreset('turn_coordinator', 0, 0, dMain),
-      createGaugeFromPreset('heading', 0, 0, dMain),
-      createGaugeFromPreset('vsi', 0, 0, dMain),
-      createGaugeFromPreset('rpm', 0, 0, dMed),
-      createGaugeFromPreset('dual_fuel_qty', 0, 0, dMed),
-      createGaugeFromPreset('oil_press', 0, 0, dSub),
-      createGaugeFromPreset('oil_temp', 0, 0, dSub),
-      createGaugeFromPreset('fuel_press', 0, 0, dSub),
-    ];
-    gauges = autoPackProportionalTight(gauges, targetW, targetH, 2);
-  } else if (templateId === 'hydraulic_cabin_ice') {
-    projectName = 'Hydraulics_Cabin_DeIce';
-    gauges = [
-      createGaugeFromPreset('hyd_press', 0, 0, 600),
-      createGaugeFromPreset('fluid_sight', 0, 0, 600),
-      createGaugeFromPreset('ice_detector', 0, 0, 600),
-      createGaugeFromPreset('cabin_alt', 0, 0, 600),
-      createGaugeFromPreset('cabin_temp', 0, 0, 520),
-      createGaugeFromPreset('cabin_heat', 0, 0, 520),
-      createGaugeFromPreset('cabin_press_warn', 0, 0, 460),
-    ];
-    gauges = autoPackProportionalTight(gauges, targetW, targetH, 2);
-  } else if (templateId === 'master_4k_all') {
-    projectName = 'C402_Master_Cockpit_Atlas_4K';
-    gauges = [
-      createGaugeFromPreset('asi', 0, 0, 820),
-      createGaugeFromPreset('attitude', 0, 0, 820),
-      createGaugeFromPreset('altimeter', 0, 0, 820),
-      createGaugeFromPreset('turn_coordinator', 0, 0, 820),
-      createGaugeFromPreset('heading', 0, 0, 820),
-      createGaugeFromPreset('vsi', 0, 0, 820),
-      createGaugeFromPreset('c402_dual_egt', 0, 0, 740),
-      makeNamedPreset(
-        'c402_tri_oil_cht',
-        'Left 3-in-1 (Oil PSI / CYL / Temp)',
-        0,
-        0,
-        740
-      ),
-      makeNamedPreset(
-        'c402_tri_oil_cht',
-        'Right 3-in-1 (Oil PSI / CYL / Temp)',
-        0,
-        0,
-        740
-      ),
-      createGaugeFromPreset('twin_manifold_press', 0, 0, 740),
-      createGaugeFromPreset('twin_rpm_dual', 0, 0, 740),
-      createGaugeFromPreset('twin_fuel_flow', 0, 0, 740),
-      createGaugeFromPreset('dual_fuel_qty', 0, 0, 680),
-      createGaugeFromPreset('c402_dual_amps', 0, 0, 680),
-      createGaugeFromPreset('hyd_press', 0, 0, 560),
-      createGaugeFromPreset('fluid_sight', 0, 0, 560),
-      createGaugeFromPreset('ice_detector', 0, 0, 560),
-      createGaugeFromPreset('cabin_alt', 0, 0, 560),
-      createGaugeFromPreset('cabin_temp', 0, 0, 520),
-      createGaugeFromPreset('cabin_press_warn', 0, 0, 480),
-    ];
-    gauges = autoPackProportionalTight(gauges, targetW, targetH, 2);
-  } else {
-    projectName = 'Blank_Instrument_Sheet';
-    gauges = [];
-    includePlacard = false;
+  if (gauges.length > 0) {
+    gauges = equalSizePacking
+      ? autoPackUniformTight(gauges, resolution.width, resolution.height, gapPx)
+      : autoPackProportionalTight(
+          gauges,
+          resolution.width,
+          resolution.height,
+          gapPx
+        );
   }
 
+  const parts: string[] = [opts.aircraft.toUpperCase()];
+  if (opts.includeSixPack) parts.push('6Pack');
+  if (opts.includeEngines) parts.push('Engines');
+  if (opts.includeSystems) parts.push('Systems');
+
   const sheet: TextureSheetConfig = {
-    projectName,
-    width: targetW,
-    height: targetH,
+    projectName: parts.join('_'),
+    width: resolution.width,
+    height: resolution.height,
     backgroundColor: '#0b0d10',
     transparentBackground,
     showGrid: true,
-    gridSize: targetW >= 4096 ? 128 : 64,
+    gridSize: resolution.width >= 4096 ? 128 : 64,
     snapToGrid: true,
     showUvOverlay: false,
-    sheetTexts: includePlacard
+    sheetTexts: opts.includePlacard
       ? [
           {
             id: uid('stxt'),
-            text: 'NO SMOKING  •  FASTEN SEAT BELTS',
+            text: profile.placardText,
             enabled: true,
-            x: Math.round(targetW / 2),
-            y: Math.round(targetH - Math.max(36, targetH * 0.026)),
+            x: Math.round(resolution.width / 2),
+            y: Math.round(
+              resolution.height - Math.max(36, resolution.height * 0.026)
+            ),
             rotationDeg: 0,
             fontFamily: 'Bahnschrift',
-            fontSizePx: Math.max(18, Math.round(30 * (targetW / 2048))),
+            fontSizePx: Math.max(18, Math.round(28 * (resolution.width / 2048))),
             fontWeight: '700',
             italic: false,
-            letterSpacingPx: 3,
+            letterSpacingPx: 2.5,
             color: '#f1f5f9',
             backgroundColor: '#181c22',
-            backgroundPaddingPx: 14,
+            backgroundPaddingPx: 12,
             showBackground: true,
             borderColor: '#475569',
             borderWidthPx: 2,
@@ -3367,9 +3377,230 @@ export function createProjectFromSheetTemplate(
   return { sheet, gauges };
 }
 
+export type SheetTemplateId =
+  | 'c402_full_sixpack_engines'
+  | 'c402_six_pack'
+  | 'c402_twin_cluster'
+  | 'standard_six_pack'
+  | 'single_engine_full'
+  | 'master_4k_all'
+  | 'blank_empty';
+
+export interface SheetTemplateMeta {
+  id: SheetTemplateId;
+  label: string;
+  defaultWidth: number;
+  defaultHeight: number;
+  gaugeCountLabel: string;
+  description: string;
+  includedSummary: string;
+}
+
+export const SHEET_TEMPLATES: SheetTemplateMeta[] = [
+  {
+    id: 'c402_full_sixpack_engines',
+    label: 'Cessna 402C Full Panel (Six-Pack + All Twin Engines)',
+    defaultWidth: 2048,
+    defaultHeight: 2048,
+    gaugeCountLabel: '13 C402C Instruments',
+    description:
+      'Complete C402C Flight Six-Pack (260 KIAS ASI with 104 kt Blue Line & 80 kt Vmca, KI-256 Flight Director, ±3000 VSI) PLUS all C402C Twin-Engine gauges on ONE sheet.',
+    includedSummary:
+      'C402 6-Pack + Dual MP • Dual RPM • Dual Fuel Flow (PPH) • Dual EGT )( • L & R 3-in-1 Oil/CHT/Temp • Dual Fuel Qty',
+  },
+  {
+    id: 'c402_six_pack',
+    label: 'Cessna 402C Flight "Six-Pack" Only (POH Calibrated)',
+    defaultWidth: 2048,
+    defaultHeight: 2048,
+    gaugeCountLabel: '6 C402C Flight Gauges',
+    description:
+      'Primary Flight Six-Pack calibrated to Cessna 402C POH speeds (40–260 KIAS, 104 kt Blue Line, KI-256 Horizon, ±3000 fpm VSI).',
+    includedSummary:
+      'C402C ASI (260 kt) • KI-256 Horizon • Altimeter • Turn Coordinator • Compass • ±3000 VSI',
+  },
+  {
+    id: 'c402_twin_cluster',
+    label: 'Cessna 402C Twin-Engine Cluster Only',
+    defaultWidth: 2048,
+    defaultHeight: 2048,
+    gaugeCountLabel: '9 Combined Twin Gauges',
+    description:
+      'C402C TSIO-520-VB powerplant instruments only: Dual EGT )(, L & R 3-in-1 Oil/CHT/Temp, Dual MP, Dual RPM, Dual Fuel Flow PPH, Dual Fuel Qty, Dual Amps )(, and De-Ice.',
+    includedSummary:
+      'Dual EGT )( • L & R 3-in-1 Oil/CHT/Temp • Dual MP • Dual RPM • Dual Fuel Flow • Dual Fuel Qty • Dual Amps )( • De-Ice',
+  },
+  {
+    id: 'standard_six_pack',
+    label: 'Standard Single-Engine GA "Six-Pack" (C172)',
+    defaultWidth: 2048,
+    defaultHeight: 2048,
+    gaugeCountLabel: '6 GA Primary Gauges',
+    description:
+      'Classic 2×3 single-engine GA flight Six-Pack (40–200 KIAS ASI, Football Mask Horizon, Altimeter, Turn Coordinator, Compass, ±2000 VSI).',
+    includedSummary:
+      'GA ASI (200 kt) • Football Horizon • Altimeter • Turn Coordinator • Compass • ±2000 VSI',
+  },
+  {
+    id: 'single_engine_full',
+    label: 'Single-Engine GA Full Panel (6-Pack + Engine)',
+    defaultWidth: 2048,
+    defaultHeight: 2048,
+    gaugeCountLabel: '11 GA Instruments',
+    description:
+      'Single-Engine GA Six-Pack combined with RPM Tachometer, Dual L/R Fuel Qty, Oil Pressure, Oil Temp, and Fuel Pressure on one sheet.',
+    includedSummary:
+      'GA 6-Pack + Tachometer • Dual Fuel Qty • Oil Press • Oil Temp • Fuel Press',
+  },
+  {
+    id: 'master_4k_all',
+    label: 'Cessna 402C Master Complete Atlas (4K — Flight + Engines + Systems)',
+    defaultWidth: 4096,
+    defaultHeight: 4096,
+    gaugeCountLabel: '20 C402C Gauges',
+    description:
+      'Full 4096×4096 master sheet with C402C Six-Pack, all Twin-Engine gauges, Dual Amps )(, De-Ice Boot Pressure, L/R Cowl Flaps, Cabin Temp/Heat, and Fire Ext.',
+    includedSummary:
+      'C402C 6-Pack + All Twin Engine Gauges + De-Ice + Cowl Flaps + Cabin + Fire Ext',
+  },
+  {
+    id: 'blank_empty',
+    label: 'Blank Empty Sheet (Custom Layout)',
+    defaultWidth: 2048,
+    defaultHeight: 2048,
+    gaugeCountLabel: '0 Instruments',
+    description:
+      'Start with a clean empty texture sheet and manually add only the specific instruments and placards your aircraft needs.',
+    includedSummary: 'Empty canvas ready for custom gauge placement',
+  },
+];
+
+export function createProjectFromSheetTemplate(
+  templateId: SheetTemplateId,
+  overrideResolution?: { width: number; height: number },
+  transparentBackground = false
+): {
+  sheet: TextureSheetConfig;
+  gauges: GaugeItem[];
+} {
+  const meta =
+    SHEET_TEMPLATES.find((t) => t.id === templateId) ?? SHEET_TEMPLATES[0];
+  const res = {
+    width: overrideResolution?.width ?? meta.defaultWidth,
+    height: overrideResolution?.height ?? meta.defaultHeight,
+  };
+
+  if (templateId === 'c402_full_sixpack_engines') {
+    return buildComposableAircraftSheet(
+      {
+        aircraft: 'c402c',
+        includeSixPack: true,
+        includeEngines: true,
+        includeSystems: false,
+        includePlacard: false,
+      },
+      res,
+      transparentBackground
+    );
+  }
+  if (templateId === 'c402_six_pack') {
+    return buildComposableAircraftSheet(
+      {
+        aircraft: 'c402c',
+        includeSixPack: true,
+        includeEngines: false,
+        includeSystems: false,
+        includePlacard: false,
+      },
+      res,
+      transparentBackground,
+      true
+    );
+  }
+  if (templateId === 'c402_twin_cluster') {
+    const built = buildComposableAircraftSheet(
+      {
+        aircraft: 'c402c',
+        includeSixPack: false,
+        includeEngines: true,
+        includeSystems: false,
+        includePlacard: false,
+      },
+      res,
+      transparentBackground,
+      true
+    );
+    const extra = [
+      ...built.gauges,
+      createGaugeFromPreset('c402_dual_amps', 0, 0, 580),
+      createGaugeFromPreset('ice_detector', 0, 0, 580),
+    ];
+    return {
+      sheet: { ...built.sheet, projectName: 'C402C_Twin_Engines' },
+      gauges: autoPackUniformTight(extra, res.width, res.height, 2),
+    };
+  }
+  if (templateId === 'standard_six_pack') {
+    return buildComposableAircraftSheet(
+      {
+        aircraft: 'c172s',
+        includeSixPack: true,
+        includeEngines: false,
+        includeSystems: false,
+        includePlacard: false,
+      },
+      res,
+      transparentBackground,
+      true
+    );
+  }
+  if (templateId === 'single_engine_full') {
+    return buildComposableAircraftSheet(
+      {
+        aircraft: 'c172s',
+        includeSixPack: true,
+        includeEngines: true,
+        includeSystems: false,
+        includePlacard: false,
+      },
+      res,
+      transparentBackground
+    );
+  }
+  if (templateId === 'master_4k_all') {
+    return buildComposableAircraftSheet(
+      {
+        aircraft: 'c402c',
+        includeSixPack: true,
+        includeEngines: true,
+        includeSystems: true,
+        includePlacard: false,
+      },
+      res,
+      transparentBackground
+    );
+  }
+
+  return {
+    sheet: {
+      projectName: 'Blank_Instrument_Sheet',
+      width: res.width,
+      height: res.height,
+      backgroundColor: '#0b0d10',
+      transparentBackground,
+      showGrid: true,
+      gridSize: res.width >= 4096 ? 128 : 64,
+      snapToGrid: true,
+      showUvOverlay: false,
+      sheetTexts: [],
+    },
+    gauges: [],
+  };
+}
+
 export function createStarterProject(): {
   sheet: TextureSheetConfig;
   gauges: GaugeItem[];
 } {
-  return createProjectFromSheetTemplate('standard_six_pack');
+  return createProjectFromSheetTemplate('c402_full_sixpack_engines');
 }
