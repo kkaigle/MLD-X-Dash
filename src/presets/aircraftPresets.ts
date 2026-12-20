@@ -1044,6 +1044,169 @@ export function createGaugeFromPreset(
   size = 896
 ): GaugeItem {
   // ==================== 1. PRIMARY FLIGHT INSTRUMENTS ====================
+  if (preset === 'asi_c402') {
+    const g = makeBaseCircularGauge(
+      'asi_c402',
+      'C402C Airspeed (40–260 KIAS)',
+      x,
+      y,
+      size
+    );
+    // Authentic Cessna 402C POH Section 2 Airspeed Markings (40–260 KIAS):
+    // Vso–Vfe(45°): 71–149 White | Vs1–Vno: 80–205 Green | Vno–Vne: 205–235 Yellow
+    // Vmca: 80 Red Radial | Vyse: 104 Blue Radial | Vfe(15°): 180 White Radial | Vne: 235 Red Radial
+    g.scale = {
+      minValue: 35,
+      maxValue: 260,
+      startAngleDeg: 18,
+      sweepAngleDeg: 324,
+      mirrorSymmetric: false,
+    };
+    g.arcs = [
+      {
+        id: uid('arc'),
+        label: 'White Flap Arc Vso–Vfe 45° (71–149 KIAS)',
+        enabled: true,
+        startValue: 71,
+        endValue: 149,
+        radiusPct: 83.5,
+        thicknessPct: 3.4,
+        color: '#f4f6f8',
+        opacity: 1,
+        isRadialLine: false,
+        radialLengthPct: 14,
+      },
+      {
+        id: uid('arc'),
+        label: 'Green Normal Arc Vs1–Vno (80–205 KIAS)',
+        enabled: true,
+        startValue: 80,
+        endValue: 205,
+        radiusPct: 87.5,
+        thicknessPct: 4.6,
+        color: '#22a854',
+        opacity: 1,
+        isRadialLine: false,
+        radialLengthPct: 14,
+      },
+      {
+        id: uid('arc'),
+        label: 'Yellow Caution Arc Vno–Vne (205–235 KIAS)',
+        enabled: true,
+        startValue: 205,
+        endValue: 235,
+        radiusPct: 87.5,
+        thicknessPct: 4.6,
+        color: '#f2c230',
+        opacity: 1,
+        isRadialLine: false,
+        radialLengthPct: 14,
+      },
+      {
+        id: uid('arc'),
+        label: 'Red Radial Vmca Min Control (80 KIAS)',
+        enabled: true,
+        startValue: 80,
+        endValue: 80,
+        radiusPct: 92,
+        thicknessPct: 2.8,
+        color: '#ef3b2d',
+        opacity: 1,
+        isRadialLine: true,
+        radialLengthPct: 18,
+      },
+      {
+        id: uid('arc'),
+        label: 'Blue Radial Vyse Single-Engine Climb (104 KIAS)',
+        enabled: true,
+        startValue: 104,
+        endValue: 104,
+        radiusPct: 92,
+        thicknessPct: 2.8,
+        color: '#2563eb',
+        opacity: 1,
+        isRadialLine: true,
+        radialLengthPct: 18,
+      },
+      {
+        id: uid('arc'),
+        label: 'White Index Flap 15° Approach (180 KIAS)',
+        enabled: true,
+        startValue: 180,
+        endValue: 180,
+        radiusPct: 91,
+        thicknessPct: 1.8,
+        color: '#f8fafc',
+        opacity: 1,
+        isRadialLine: true,
+        radialLengthPct: 13,
+      },
+      {
+        id: uid('arc'),
+        label: 'Red Radial Vne Never Exceed (235 KIAS)',
+        enabled: true,
+        startValue: 235,
+        endValue: 235,
+        radiusPct: 92,
+        thicknessPct: 2.8,
+        color: '#ef3b2d',
+        opacity: 1,
+        isRadialLine: true,
+        radialLengthPct: 18,
+      },
+    ];
+    g.ticks.major = {
+      ...g.ticks.major,
+      step: 20,
+      startAtValue: 40,
+      endAtValue: 260,
+    };
+    g.ticks.medium = {
+      ...g.ticks.medium,
+      step: 10,
+      startAtValue: 40,
+      endAtValue: 260,
+    };
+    g.ticks.minor = {
+      ...g.ticks.minor,
+      step: 5,
+      startAtValue: 40,
+      endAtValue: 260,
+    };
+    g.numbers = {
+      ...g.numbers,
+      step: 20,
+      startAtValue: 40,
+      endAtValue: 260,
+      radiusPct: 59,
+      fontSizePct: 12.2,
+    };
+    g.cutouts = [
+      {
+        id: uid('cut'),
+        label: 'TAS Sub-Window',
+        enabled: true,
+        type: 'rect_window',
+        xPct: 0,
+        yPct: -36,
+        widthPct: 26,
+        heightPct: 11,
+        cornerRadiusPct: 2,
+        punchAlpha: false,
+        fillColor: '#08090c',
+        borderColor: '#94a3b8',
+        borderWidthPct: 0.8,
+      },
+    ];
+    g.texts = [
+      addLabel('TRUE AIRSPEED', 0, -46.5, 4.1, '#94a3b8', false),
+      addLabel('AIRSPEED', 0, -20, 7.8),
+      addLabel('KNOTS', 0, 26, 7.2, '#cbd2dc'),
+    ];
+    g.needle.testValue = 175;
+    return g;
+  }
+
   if (preset === 'asi') {
     const g = makeBaseCircularGauge(
       'asi',
@@ -1254,6 +1417,57 @@ export function createGaugeFromPreset(
     ];
     g.needle.style = 'altimeter_hundreds';
     g.needle.testValue = 3.4;
+    return g;
+  }
+
+  if (preset === 'vsi_3000') {
+    const g = makeBaseCircularGauge(
+      'vsi_3000',
+      'Vertical Speed (±3000 fpm)',
+      x,
+      y,
+      size
+    );
+    g.scale = {
+      minValue: 0,
+      maxValue: 30,
+      startAngleDeg: 270,
+      sweepAngleDeg: 172,
+      mirrorSymmetric: true,
+    };
+    g.ticks.major = {
+      ...g.ticks.major,
+      step: 5,
+      startAtValue: 0,
+      endAtValue: 30,
+    };
+    g.ticks.medium = {
+      ...g.ticks.medium,
+      step: 1,
+      startAtValue: 0,
+      endAtValue: 10,
+    };
+    g.ticks.minor = {
+      ...g.ticks.minor,
+      step: 0.5,
+      startAtValue: 0,
+      endAtValue: 5,
+    };
+    g.numbers = {
+      ...g.numbers,
+      step: 5,
+      startAtValue: 0,
+      endAtValue: 30,
+      fontSizePct: 13.0,
+      customOverrides: '15=-, 25=-',
+    };
+    g.texts = [
+      addLabel('VERTICAL SPEED', 8, -18, 7.2),
+      addLabel('100 FT PER MIN', 8, 20, 5.8, '#cbd2dc'),
+      addLabel('UP', -34, -22, 6.5),
+      addLabel('DN', -34, 22, 6.5),
+    ];
+    g.needle.testValue = 8;
     return g;
   }
 
@@ -1535,13 +1749,14 @@ export function createGaugeFromPreset(
       sweepAngleDeg: -104,
       mirrorSymmetric: false,
     };
+    // C402C POH: Normal Operating 200–460 °F Green Arc, 460 °F Max Redline
     leftSub.arcs = [
       {
         id: uid('arc'),
-        label: 'Normal CHT Green (200–435)',
+        label: 'Normal CHT Green (200–460 °F)',
         enabled: true,
         startValue: 200,
-        endValue: 435,
+        endValue: 460,
         radiusPct: 95,
         thicknessPct: 6.5,
         color: '#22a854',
@@ -1551,12 +1766,12 @@ export function createGaugeFromPreset(
       },
       {
         id: uid('arc'),
-        label: 'Max CHT Redline (460)',
+        label: 'Max CHT Redline (460 °F)',
         enabled: true,
         startValue: 460,
         endValue: 460,
         radiusPct: 98,
-        thicknessPct: 4.0,
+        thicknessPct: 4.2,
         color: '#ef3b2d',
         opacity: 1,
         isRadialLine: true,
@@ -1678,11 +1893,12 @@ export function createGaugeFromPreset(
   if (preset === 'twin_manifold_press') {
     const g = makeBaseCircularGauge(
       'twin_manifold_press',
-      'Dual Manifold Pressure (L & R)',
+      'C402C Dual Manifold Pressure (L & R)',
       x,
       y,
       size
     );
+    // Authentic C402C TSIO-520-VB POH: 10–45 inHg, 15.0–29.6 inHg Green Arc, 39.0 inHg Redline
     g.scale = {
       minValue: 10,
       maxValue: 45,
@@ -1693,10 +1909,10 @@ export function createGaugeFromPreset(
     g.arcs = [
       {
         id: uid('arc'),
-        label: 'Normal Cruise Manifold Green (15–34 inHg)',
+        label: 'Normal Operating Green (15.0–29.6 inHg)',
         enabled: true,
         startValue: 15,
-        endValue: 34,
+        endValue: 29.6,
         radiusPct: 87.5,
         thicknessPct: 4.8,
         color: '#22a854',
@@ -1706,10 +1922,10 @@ export function createGaugeFromPreset(
       },
       {
         id: uid('arc'),
-        label: 'Turbo Max Boost Redline (39.5 inHg)',
+        label: 'Max Takeoff Boost Redline (39.0 inHg)',
         enabled: true,
-        startValue: 39.5,
-        endValue: 39.5,
+        startValue: 39.0,
+        endValue: 39.0,
         radiusPct: 92,
         thicknessPct: 3.0,
         color: '#ef3b2d',
@@ -1729,7 +1945,7 @@ export function createGaugeFromPreset(
       addLabel('L / R', 0, 38, 6.0, '#93c5fd'),
     ];
     g.needle.dualConcentric = true;
-    g.needle.testValue = 29.5;
+    g.needle.testValue = 28.5;
     g.needle.secondTestValue = 28.0;
     g.needle.secondTipColor = '#60a5fa';
     return g;
@@ -1738,11 +1954,13 @@ export function createGaugeFromPreset(
   if (preset === 'twin_rpm_dual') {
     const g = makeBaseCircularGauge(
       'twin_rpm_dual',
-      'Dual Engine Tachometer (L & R)',
+      'C402C Dual Tachometer (L & R RPM)',
       x,
       y,
       size
     );
+    // Authentic C402C TSIO-520-VB POH:
+    // 2100–2450 RPM Green Arc | 2600–2700 RPM Yellow Takeoff/OEI Arc | 2700 RPM Redline
     g.scale = {
       minValue: 0,
       maxValue: 35,
@@ -1753,12 +1971,12 @@ export function createGaugeFromPreset(
     g.arcs = [
       {
         id: uid('arc'),
-        label: 'Governed Cruise Green (21–25.5)',
+        label: 'Normal Cruise Green (2100–2450 RPM)',
         enabled: true,
-        startValue: 21,
-        endValue: 25.5,
+        startValue: 21.0,
+        endValue: 24.5,
         radiusPct: 87.5,
-        thicknessPct: 4.6,
+        thicknessPct: 4.8,
         color: '#22a854',
         opacity: 1,
         isRadialLine: false,
@@ -1766,12 +1984,25 @@ export function createGaugeFromPreset(
       },
       {
         id: uid('arc'),
-        label: 'Max RPM Redline (2700)',
+        label: 'Takeoff / Engine Inop Yellow (2600–2700 RPM)',
         enabled: true,
-        startValue: 27,
-        endValue: 27,
+        startValue: 26.0,
+        endValue: 27.0,
+        radiusPct: 87.5,
+        thicknessPct: 4.8,
+        color: '#f2c230',
+        opacity: 1,
+        isRadialLine: false,
+        radialLengthPct: 14,
+      },
+      {
+        id: uid('arc'),
+        label: 'Max RPM Redline (2700 RPM)',
+        enabled: true,
+        startValue: 27.0,
+        endValue: 27.0,
         radiusPct: 92,
-        thicknessPct: 2.8,
+        thicknessPct: 3.0,
         color: '#ef3b2d',
         opacity: 1,
         isRadialLine: true,
@@ -1788,8 +2019,8 @@ export function createGaugeFromPreset(
       addLabel('L & R', 0, 28, 7.2, '#93c5fd'),
     ];
     g.needle.dualConcentric = true;
-    g.needle.testValue = 24.5;
-    g.needle.secondTestValue = 23.8;
+    g.needle.testValue = 23.5;
+    g.needle.secondTestValue = 23.2;
     g.needle.secondTipColor = '#60a5fa';
     return g;
   }
@@ -1797,15 +2028,16 @@ export function createGaugeFromPreset(
   if (preset === 'twin_fuel_flow') {
     const g = makeBaseCircularGauge(
       'twin_fuel_flow',
-      'Dual Fuel Flow (L & R GPH)',
+      'C402C Dual Fuel Flow (0–240 PPH L/R)',
       x,
       y,
       size
     );
+    // Authentic C402C TSIO-520-VB POH: 0–240 LBS/HR (PPH), 27–210 PPH Green Operating Arc, 210 Redline
     g.face.overlayType = 'dual_opposed';
     g.scale = {
       minValue: 0,
-      maxValue: 30,
+      maxValue: 240,
       startAngleDeg: 212,
       sweepAngleDeg: 116,
       mirrorSymmetric: false,
@@ -1813,10 +2045,10 @@ export function createGaugeFromPreset(
     g.arcs = [
       {
         id: uid('arc'),
-        label: 'Normal Cruise Flow Green (8–22 GPH)',
+        label: 'Normal Operating Flow Green (27–210 PPH)',
         enabled: true,
-        startValue: 8,
-        endValue: 22,
+        startValue: 27,
+        endValue: 210,
         radiusPct: 88,
         thicknessPct: 4.8,
         color: '#22a854',
@@ -1826,10 +2058,10 @@ export function createGaugeFromPreset(
       },
       {
         id: uid('arc'),
-        label: 'Takeoff Max Flow Redline (26.5 GPH)',
+        label: 'Max Takeoff Flow Redline (210 PPH)',
         enabled: true,
-        startValue: 26.5,
-        endValue: 26.5,
+        startValue: 210,
+        endValue: 210,
         radiusPct: 92,
         thicknessPct: 3.0,
         color: '#ef3b2d',
@@ -1838,39 +2070,40 @@ export function createGaugeFromPreset(
         radialLengthPct: 17,
       },
     ];
-    g.ticks.major = { ...g.ticks.major, step: 5, radiusOuterPct: 89 };
-    g.ticks.medium = { ...g.ticks.medium, step: 2.5, radiusOuterPct: 89 };
+    g.ticks.major = { ...g.ticks.major, step: 40, radiusOuterPct: 89 };
+    g.ticks.medium = { ...g.ticks.medium, step: 20, radiusOuterPct: 89 };
     g.ticks.minor.enabled = false;
     g.numbers = {
       ...g.numbers,
-      step: 10,
-      radiusPct: 61,
-      fontSizePct: 11.5,
+      step: 40,
+      radiusPct: 60,
+      fontSizePct: 10.2,
     };
     g.texts = [
       addLabel('FUEL FLOW', 0, -64, 8.2),
-      addLabel('L', -20, 0, 8.5, '#cbd2dc'),
-      addLabel('R', 20, 0, 8.5, '#cbd2dc'),
-      addLabel('GAL / HR', 0, 64, 6.6, '#cbd2dc'),
+      addLabel('L', -19, 0, 8.5, '#cbd2dc'),
+      addLabel('R', 19, 0, 8.5, '#cbd2dc'),
+      addLabel('LBS / HR', 0, 64, 6.6, '#cbd2dc'),
     ];
     g.needle.style = 'slim_baton';
     g.needle.lengthPct = 70;
-    g.needle.testValue = 16.5;
+    g.needle.testValue = 112;
     return g;
   }
 
   if (preset === 'dual_fuel_qty') {
     const g = makeBaseCircularGauge(
       'dual_fuel_qty',
-      'Dual Fuel Quantity (CM2696-1 L/R)',
+      'C402C Dual Fuel Quantity (0–100 Gal L/R)',
       x,
       y,
       size
     );
+    // C402C Main Wet-Wing Fuel System (~103 gal usable per side, 206 gal total)
     g.face.overlayType = 'dual_opposed';
     g.scale = {
       minValue: 0,
-      maxValue: 50,
+      maxValue: 103,
       startAngleDeg: 215,
       sweepAngleDeg: 110,
       mirrorSymmetric: false,
@@ -1878,10 +2111,10 @@ export function createGaugeFromPreset(
     g.arcs = [
       {
         id: uid('arc'),
-        label: 'Low Fuel Red Warning (0–5 Gal)',
+        label: 'Low Fuel Red Warning (0–10 Gal)',
         enabled: true,
         startValue: 0,
-        endValue: 5,
+        endValue: 10,
         radiusPct: 88,
         thicknessPct: 4.8,
         color: '#ef3b2d',
@@ -1891,10 +2124,10 @@ export function createGaugeFromPreset(
       },
       {
         id: uid('arc'),
-        label: 'Usable Fuel Green Arc',
+        label: 'Usable Fuel Green Arc (10–103 Gal)',
         enabled: true,
-        startValue: 5,
-        endValue: 50,
+        startValue: 10,
+        endValue: 103,
         radiusPct: 88,
         thicknessPct: 4.8,
         color: '#22a854',
@@ -1903,27 +2136,27 @@ export function createGaugeFromPreset(
         radialLengthPct: 14,
       },
     ];
-    g.ticks.major = { ...g.ticks.major, step: 12.5, radiusOuterPct: 89 };
-    g.ticks.medium = { ...g.ticks.medium, step: 6.25, radiusOuterPct: 89 };
+    g.ticks.major = { ...g.ticks.major, step: 25, radiusOuterPct: 89 };
+    g.ticks.medium = { ...g.ticks.medium, step: 12.5, radiusOuterPct: 89 };
     g.ticks.minor.enabled = false;
     g.numbers = {
       ...g.numbers,
-      step: 12.5,
+      step: 25,
+      endAtValue: 100,
       radiusPct: 60,
-      fontSizePct: 10.5,
-      customOverrides: '0=E, 12.5=1/4, 25=1/2, 37.5=3/4, 50=F',
+      fontSizePct: 10.2,
+      customOverrides: '0=E',
     };
     g.texts = [
       addLabel('FUEL', 0, -68, 9.0),
-      addLabel('QTY', 0, -55, 7.5),
-      addLabel('LEFT', -22, 0, 6.8, '#cbd2dc'),
-      addLabel('RIGHT', 23, 0, 6.8, '#cbd2dc'),
-      addLabel('U.S. GAL', 0, 60, 6.2, '#cbd2dc'),
-      addLabel('CM2696-1', 0, 74, 4.4, '#94a3b8', false),
+      addLabel('QUANTITY', 0, -55, 6.8),
+      addLabel('LEFT', -21, 0, 6.6, '#cbd2dc'),
+      addLabel('RIGHT', 22, 0, 6.6, '#cbd2dc'),
+      addLabel('U.S. GALLONS', 0, 63, 5.8, '#cbd2dc'),
     ];
     g.needle.style = 'slim_baton';
     g.needle.lengthPct = 70;
-    g.needle.testValue = 37.5;
+    g.needle.testValue = 75;
     return g;
   }
 
