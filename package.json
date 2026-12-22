@@ -1,7 +1,7 @@
 {
   "name": "mld-x-dash",
   "productName": "MLD-X-Dash Instrument Texture Studio",
-  "version": "1.4.0",
+  "version": "1.6.0",
   "description": "Aircraft Instrument Texture Atlas & Gauge Designer for Windows and macOS",
   "main": "dist-electron/main.js",
   "scripts": {

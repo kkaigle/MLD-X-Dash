@@ -4,24 +4,36 @@ import {
   GaugeItem,
   GaugePresetType,
   ProjectFile,
+  SheetTextItem,
   TextureSheetConfig,
+  UserGaugePreset,
+  UserPresetsStore,
+  UserSheetPreset,
 } from './types/instrument';
 import {
+  ComposablePanelOptions,
   PRESET_CATALOG,
   PRESET_CATEGORIES,
   SHEET_TEMPLATES,
   SheetTemplateId,
+  buildComposableAircraftGauges,
+  buildComposableAircraftSheet,
   createGaugeFromPreset,
   createProjectFromSheetTemplate,
   createStarterProject,
   uid,
 } from './presets/aircraftPresets';
 import { loadAvailableSystemFonts } from './utils/systemFonts';
+import {
+  loadUserPresetsFromDisk,
+  saveUserPresetsToDisk,
+} from './utils/userPresetsStorage';
 import { TextureSheetCanvas } from './components/TextureSheetCanvas';
 import { LivePreviewPanel } from './components/LivePreviewPanel';
 import { GaugeInspector } from './components/GaugeInspector';
 import { ExportModal } from './components/ExportModal';
 import { NewSheetModal } from './components/NewSheetModal';
+import { SaveGaugePresetModal } from './components/SaveGaugePresetModal';
 import { renderTextureSheet } from './engine/gaugeRenderer';
 import {
   autoPackProportionalTight,
@@ -34,6 +46,7 @@ const COMPACT_SUBGAUGE_TYPES = new Set<GaugePresetType>([
   'oil_press',
   'oil_temp',
   'fuel_press',
+  'fuel_qty_half',
   'cowl_flap',
   'fire_ext_press',
   'fluid_sight',
@@ -52,11 +65,21 @@ export const App: React.FC = () => {
   const [selectedGaugeId, setSelectedGaugeId] = useState<string | null>(
     initial.current.gauges[0]?.id ?? null
   );
+  const [selectedPlacardId, setSelectedPlacardId] = useState<string | null>(
+    null
+  );
+
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     const saved = localStorage.getItem('mldx_win2k_theme');
     return saved === 'dark' ? 'dark' : 'light';
   });
   const [openMenu, setOpenMenu] = useState<OpenMenuId>(null);
+
+  // Persistent User Presets (Saved Custom Gauges & Saved Custom Sheets)
+  const [userPresets, setUserPresets] = useState<UserPresetsStore>({
+    gaugePresets: [],
+    sheetPresets: [],
+  });
 
   // Categorized Instrument Browser State
   const [categoryFilter, setCategoryFilter] = useState<GaugeCategoryId | 'all'>(
@@ -66,6 +89,7 @@ export const App: React.FC = () => {
   const [expandedCategories, setExpandedCategories] = useState<
     Record<GaugeCategoryId, boolean>
   >({
+    user_saved: true,
     primary_flight: true,
     twin_multi_engine: true,
     engine_systems: false,
@@ -74,7 +98,7 @@ export const App: React.FC = () => {
     custom_templates: false,
   });
   const [highlightedPreset, setHighlightedPreset] =
-    useState<GaugePresetType>('asi');
+    useState<string>('asi_c402');
 
   const [systemFonts, setSystemFonts] = useState<string[]>([
     'Bahnschrift',
@@ -86,18 +110,41 @@ export const App: React.FC = () => {
     'Verdana',
   ]);
   const [showExportModal, setShowExportModal] = useState(false);
-  const [showNewSheetModal, setShowNewSheetModal] = useState(false);
+  const [newSheetModalTab, setNewSheetModalTab] = useState<
+    'compose' | 'templates' | 'saved' | null
+  >(null);
+  const [showSaveGaugeModal, setShowSaveGaugeModal] = useState(false);
   const [packGapPx, setPackGapPx] = useState<number>(2);
   const [statusText, setStatusText] = useState<string>(
-    'Ready — Loaded Standard Flight Six-Pack'
+    'Ready — Loaded Cessna 402C Full Panel (Six-Pack + Twin Engines)'
   );
   const fileInputRef = useRef<HTMLInputElement>(null);
   const menubarRef = useRef<HTMLDivElement>(null);
+
+  const notify = (msg: string) => {
+    setStatusText(msg);
+  };
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('mldx_win2k_theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    loadUserPresetsFromDisk().then((store) => {
+      setUserPresets(store);
+    });
+    loadAvailableSystemFonts().then((fonts) => {
+      if (fonts.length > 0) {
+        setSystemFonts(fonts);
+      }
+    });
+  }, []);
+
+  const persistUserPresets = (next: UserPresetsStore) => {
+    setUserPresets(next);
+    saveUserPresetsToDisk(next).catch(() => {});
+  };
 
   useEffect(() => {
     if (!openMenu) return;
@@ -110,19 +157,28 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('mousedown', handleOut);
   }, [openMenu]);
 
-  const notify = (msg: string) => {
-    setStatusText(msg);
-  };
-
+  // Keyboard Delete key support for deleting selected Gauge or selected Placard
   useEffect(() => {
-    loadAvailableSystemFonts().then((fonts) => {
-      if (fonts.length > 0) {
-        setSystemFonts(fonts);
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Delete') return;
+      const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+      if (selectedPlacardId) {
+        e.preventDefault();
+        handleDeletePlacard(selectedPlacardId);
+      } else if (selectedGaugeId) {
+        e.preventDefault();
+        handleDeleteGauge(selectedGaugeId);
       }
-    });
-  }, []);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  });
 
   const selectedGauge = gauges.find((g) => g.id === selectedGaugeId) ?? null;
+  const selectedPlacard =
+    sheet.sheetTexts.find((st) => st.id === selectedPlacardId) ?? null;
 
   const updateSheet = (patch: Partial<TextureSheetConfig>) => {
     setSheet((prev) => ({ ...prev, ...patch }));
@@ -135,7 +191,7 @@ export const App: React.FC = () => {
     );
   };
 
-  const handleAddPreset = (preset: GaugePresetType) => {
+  const handleAddBuiltInPreset = (preset: GaugePresetType) => {
     const isSub = COMPACT_SUBGAUGE_TYPES.has(preset);
     const minDim = Math.min(sheet.width, sheet.height);
     const defaultSize = isSub
@@ -153,9 +209,109 @@ export const App: React.FC = () => {
       defaultSize
     );
     setGauges((prev) => [...prev, created]);
+    setSelectedPlacardId(null);
     setSelectedGaugeId(created.id);
     setHighlightedPreset(preset);
     notify(`Inserted ${created.name}`);
+  };
+
+  const handleAddUserSavedGauge = (saved: UserGaugePreset) => {
+    const offset = (gauges.length % 7) * 48;
+    const size = Math.min(
+      Math.min(sheet.width, sheet.height),
+      saved.gaugeTemplate.size || 576
+    );
+    const cloned: GaugeItem = {
+      ...structuredClone(saved.gaugeTemplate),
+      id: uid('gauge'),
+      x: Math.max(0, Math.min(sheet.width - size, 64 + offset)),
+      y: Math.max(0, Math.min(sheet.height - size, 64 + offset)),
+      size,
+      visible: true,
+      locked: false,
+    };
+    setGauges((prev) => [...prev, cloned]);
+    setSelectedPlacardId(null);
+    setSelectedGaugeId(cloned.id);
+    setHighlightedPreset(`user:${saved.id}`);
+    notify(`Inserted saved preset "${saved.label}"`);
+  };
+
+  const handleSaveSelectedGaugeAsPreset = (
+    label: string,
+    shortLabel: string,
+    description: string
+  ) => {
+    if (!selectedGauge) return;
+    const newEntry: UserGaugePreset = {
+      id: uid('ugauge'),
+      label,
+      shortLabel,
+      description,
+      createdAt: new Date().toISOString(),
+      gaugeTemplate: {
+        ...structuredClone(selectedGauge),
+        name: label,
+      },
+    };
+    const nextStore: UserPresetsStore = {
+      ...userPresets,
+      gaugePresets: [newEntry, ...userPresets.gaugePresets],
+    };
+    persistUserPresets(nextStore);
+    setExpandedCategories((prev) => ({ ...prev, user_saved: true }));
+    setHighlightedPreset(`user:${newEntry.id}`);
+    setShowSaveGaugeModal(false);
+    notify(`Saved "${label}" to User Gauge Presets`);
+  };
+
+  const handleDeleteUserGaugePreset = (id: string) => {
+    const nextStore: UserPresetsStore = {
+      ...userPresets,
+      gaugePresets: userPresets.gaugePresets.filter((p) => p.id !== id),
+    };
+    persistUserPresets(nextStore);
+    notify('Deleted saved user gauge preset');
+  };
+
+  const handleSaveCurrentSheetAsPreset = (
+    label: string,
+    description: string
+  ) => {
+    const newSheetEntry: UserSheetPreset = {
+      id: uid('usheet'),
+      label,
+      description: description || 'Custom saved sheet layout',
+      createdAt: new Date().toISOString(),
+      sheet: structuredClone(sheet),
+      gauges: structuredClone(gauges),
+    };
+    const nextStore: UserPresetsStore = {
+      ...userPresets,
+      sheetPresets: [newSheetEntry, ...userPresets.sheetPresets],
+    };
+    persistUserPresets(nextStore);
+    notify(`Saved full sheet preset "${label}"`);
+  };
+
+  const handleLoadUserSheetPreset = (preset: UserSheetPreset) => {
+    const clonedSheet = structuredClone(preset.sheet);
+    const clonedGauges = structuredClone(preset.gauges);
+    setSheet(clonedSheet);
+    setGauges(clonedGauges);
+    setSelectedPlacardId(null);
+    setSelectedGaugeId(clonedGauges[0]?.id ?? null);
+    setNewSheetModalTab(null);
+    notify(`Loaded saved sheet preset "${preset.label}"`);
+  };
+
+  const handleDeleteUserSheetPreset = (id: string) => {
+    const nextStore: UserPresetsStore = {
+      ...userPresets,
+      sheetPresets: userPresets.sheetPresets.filter((s) => s.id !== id),
+    };
+    persistUserPresets(nextStore);
+    notify('Deleted saved sheet preset');
   };
 
   const handleDuplicateGauge = (id: string) => {
@@ -169,6 +325,7 @@ export const App: React.FC = () => {
       y: Math.min(sheet.height - target.size, target.y + 64),
     };
     setGauges((prev) => [...prev, copy]);
+    setSelectedPlacardId(null);
     setSelectedGaugeId(copy.id);
     notify(`Duplicated ${target.name}`);
   };
@@ -182,6 +339,68 @@ export const App: React.FC = () => {
       return remaining;
     });
     notify('Deleted instrument');
+  };
+
+  // Placard Actions (Add, Duplicate, Move, Delete)
+  const handleAddPlacard = () => {
+    const created: SheetTextItem = {
+      id: uid('stxt'),
+      text: 'COCKPIT PLACARD',
+      enabled: true,
+      x: Math.round(sheet.width / 2),
+      y: Math.round(sheet.height - 64),
+      rotationDeg: 0,
+      fontFamily: 'Bahnschrift',
+      fontSizePx: Math.max(20, Math.round(30 * (sheet.width / 2048))),
+      fontWeight: '700',
+      italic: false,
+      letterSpacingPx: 2,
+      color: '#f8fafc',
+      backgroundColor: '#181c24',
+      backgroundPaddingPx: 12,
+      showBackground: true,
+      borderColor: '#475569',
+      borderWidthPx: 2,
+      opacity: 1,
+      emissive: true,
+      emissiveColor: '#ffe7ba',
+    };
+    updateSheet({ sheetTexts: [...sheet.sheetTexts, created] });
+    setSelectedGaugeId(null);
+    setSelectedPlacardId(created.id);
+    notify('Added cockpit placard (drag on canvas or edit on right)');
+  };
+
+  const handleDuplicatePlacard = (id: string) => {
+    const target = sheet.sheetTexts.find((st) => st.id === id);
+    if (!target) return;
+    const copy: SheetTextItem = {
+      ...structuredClone(target),
+      id: uid('stxt'),
+      y: Math.min(sheet.height - 20, target.y + 44),
+    };
+    updateSheet({ sheetTexts: [...sheet.sheetTexts, copy] });
+    setSelectedGaugeId(null);
+    setSelectedPlacardId(copy.id);
+    notify('Duplicated placard');
+  };
+
+  const handleDeletePlacard = (id: string) => {
+    updateSheet({
+      sheetTexts: sheet.sheetTexts.filter((st) => st.id !== id),
+    });
+    if (selectedPlacardId === id) {
+      setSelectedPlacardId(null);
+    }
+    notify('Deleted placard');
+  };
+
+  const handleMovePlacard = (id: string, x: number, y: number) => {
+    updateSheet({
+      sheetTexts: sheet.sheetTexts.map((st) =>
+        st.id === id ? { ...st, x, y } : st
+      ),
+    });
   };
 
   const handleAutoPackUniform = () => {
@@ -217,6 +436,60 @@ export const App: React.FC = () => {
     );
   };
 
+  const handleComposeSheet = (
+    opts: ComposablePanelOptions,
+    resolution: { width: number; height: number },
+    transparentBackground: boolean,
+    equalSizePacking: boolean,
+    appendToCurrent: boolean
+  ) => {
+    if (appendToCurrent) {
+      const added = buildComposableAircraftGauges(opts);
+      if (added.length === 0) {
+        notify('Select at least one cluster checkbox to add.');
+        return;
+      }
+      const combined = [...gauges, ...added];
+      const packed = equalSizePacking
+        ? autoPackUniformTight(
+            combined,
+            sheet.width,
+            sheet.height,
+            packGapPx
+          )
+        : autoPackProportionalTight(
+            combined,
+            sheet.width,
+            sheet.height,
+            packGapPx
+          );
+      setGauges(packed);
+      setSelectedPlacardId(null);
+      setSelectedGaugeId(added[0]?.id ?? null);
+      setNewSheetModalTab(null);
+      notify(
+        `Added ${added.length} ${opts.aircraft.toUpperCase()} instruments onto current sheet`
+      );
+      return;
+    }
+
+    const built = buildComposableAircraftSheet(
+      opts,
+      resolution,
+      transparentBackground,
+      equalSizePacking,
+      packGapPx
+    );
+    setSheet(built.sheet);
+    setGauges(built.gauges);
+    setSelectedPlacardId(null);
+    setSelectedGaugeId(built.gauges[0]?.id ?? null);
+    setNewSheetModalTab(null);
+    notify(
+      `Created ${built.sheet.projectName} (${built.gauges.length} gauges on ${resolution.width}x${resolution.height})`
+    );
+  };
+
   const handleApplySheetTemplate = (
     templateId: SheetTemplateId,
     resolution?: { width: number; height: number },
@@ -229,17 +502,18 @@ export const App: React.FC = () => {
     );
     setSheet(built.sheet);
     setGauges(built.gauges);
+    setSelectedPlacardId(null);
     setSelectedGaugeId(built.gauges[0]?.id ?? null);
-    setShowNewSheetModal(false);
+    setNewSheetModalTab(null);
     const meta = SHEET_TEMPLATES.find((t) => t.id === templateId);
     notify(
-      `Loaded starter preset: ${meta?.label ?? templateId} (${built.sheet.width}x${built.sheet.height})`
+      `Loaded preset: ${meta?.label ?? templateId} (${built.sheet.width}x${built.sheet.height})`
     );
   };
 
   const handleSaveProject = async () => {
     const payload: ProjectFile = {
-      version: '1.1.0',
+      version: '1.5.0',
       sheet,
       gauges,
     };
@@ -272,6 +546,7 @@ export const App: React.FC = () => {
       }
       setSheet(parsed.sheet);
       setGauges(parsed.gauges);
+      setSelectedPlacardId(null);
       setSelectedGaugeId(parsed.gauges[0]?.id ?? null);
       notify(`Opened project "${parsed.sheet.projectName}"`);
     } catch (err) {
@@ -313,7 +588,20 @@ export const App: React.FC = () => {
     }
   };
 
-  // Group presets by category for both Menu Bar flyouts and Left Toolbox Tree
+  // Filtered User Saved Gauge Presets + Built-In Categories
+  const filteredUserGauges = useMemo(() => {
+    if (categoryFilter !== 'all' && categoryFilter !== 'user_saved') return [];
+    const q = presetSearch.trim().toLowerCase();
+    return userPresets.gaugePresets.filter((ug) => {
+      if (!q) return true;
+      return (
+        ug.label.toLowerCase().includes(q) ||
+        ug.shortLabel.toLowerCase().includes(q) ||
+        ug.description.toLowerCase().includes(q)
+      );
+    });
+  }, [userPresets.gaugePresets, categoryFilter, presetSearch]);
+
   const groupedPresets = useMemo(() => {
     const q = presetSearch.trim().toLowerCase();
     return PRESET_CATEGORIES.filter(
@@ -334,13 +622,35 @@ export const App: React.FC = () => {
       .filter((group) => group.items.length > 0);
   }, [categoryFilter, presetSearch]);
 
-  const highlightedMeta =
-    PRESET_CATALOG.find((p) => p.type === highlightedPreset) ??
-    PRESET_CATALOG[0];
+  const highlightedInfo = (() => {
+    if (highlightedPreset.startsWith('user:')) {
+      const uidPart = highlightedPreset.slice(5);
+      const ug = userPresets.gaugePresets.find((p) => p.id === uidPart);
+      if (ug) {
+        return {
+          label: `★ ${ug.label}`,
+          shortLabel: ug.shortLabel,
+          description: ug.description,
+          onInsert: () => handleAddUserSavedGauge(ug),
+        };
+      }
+    }
+    const found =
+      PRESET_CATALOG.find((p) => p.type === highlightedPreset) ??
+      PRESET_CATALOG[0];
+    return {
+      label: found.label,
+      shortLabel: found.shortLabel,
+      description: found.description,
+      onInsert: () => handleAddBuiltInPreset(found.type),
+    };
+  })();
 
   const toggleCategoryExpand = (catId: GaugeCategoryId) => {
     setExpandedCategories((prev) => ({ ...prev, [catId]: !prev[catId] }));
   };
+
+  const totalSheetItems = gauges.length + sheet.sheetTexts.length;
 
   return (
     <div className="app-shell">
@@ -356,16 +666,16 @@ export const App: React.FC = () => {
             <u>F</u>ile
           </button>
           {openMenu === 'file' && (
-            <div className="win-menu-popup" style={{ minWidth: 235 }}>
+            <div className="win-menu-popup" style={{ minWidth: 250 }}>
               <button
                 type="button"
                 className="win-menu-item"
                 onClick={() => {
                   setOpenMenu(null);
-                  setShowNewSheetModal(true);
+                  setNewSheetModalTab('compose');
                 }}
               >
-                <span>New Sheet / Panel Preset...</span>
+                <span>Build Aircraft Panel / Presets...</span>
                 <span>Ctrl+N</span>
               </button>
               <div className="win-menu-subwrap">
@@ -374,6 +684,24 @@ export const App: React.FC = () => {
                   <span style={{ marginLeft: 10 }}>▸</span>
                 </button>
                 <div className="win-menu-flyout">
+                  {userPresets.sheetPresets.length > 0 && (
+                    <>
+                      {userPresets.sheetPresets.map((sp) => (
+                        <button
+                          key={sp.id}
+                          type="button"
+                          className="win-menu-item"
+                          onClick={() => {
+                            setOpenMenu(null);
+                            handleLoadUserSheetPreset(sp);
+                          }}
+                        >
+                          <span>★ {sp.label}</span>
+                        </button>
+                      ))}
+                      <div className="win-menu-sep" />
+                    </>
+                  )}
                   {SHEET_TEMPLATES.map((tpl) => (
                     <button
                       key={tpl.id}
@@ -389,6 +717,16 @@ export const App: React.FC = () => {
                   ))}
                 </div>
               </div>
+              <button
+                type="button"
+                className="win-menu-item"
+                onClick={() => {
+                  setOpenMenu(null);
+                  setNewSheetModalTab('saved');
+                }}
+              >
+                <span>Save Current Sheet as Preset...</span>
+              </button>
               <div className="win-menu-sep" />
               <button
                 type="button"
@@ -398,7 +736,7 @@ export const App: React.FC = () => {
                   handleOpenProject();
                 }}
               >
-                <span>Open Project...</span>
+                <span>Open Project (.mldx.json)...</span>
                 <span>Ctrl+O</span>
               </button>
               <button
@@ -449,7 +787,36 @@ export const App: React.FC = () => {
             <u>I</u>nsert
           </button>
           {openMenu === 'insert' && (
-            <div className="win-menu-popup" style={{ minWidth: 250 }}>
+            <div className="win-menu-popup" style={{ minWidth: 265 }}>
+              {userPresets.gaugePresets.length > 0 && (
+                <>
+                  <div className="win-menu-subwrap">
+                    <button type="button" className="win-menu-item">
+                      <span style={{ fontWeight: 700 }}>
+                        ★ Saved User Gauges ({userPresets.gaugePresets.length})
+                      </span>
+                      <span style={{ marginLeft: 10 }}>▸</span>
+                    </button>
+                    <div className="win-menu-flyout">
+                      {userPresets.gaugePresets.map((ug) => (
+                        <button
+                          key={ug.id}
+                          type="button"
+                          className="win-menu-item"
+                          onClick={() => {
+                            setOpenMenu(null);
+                            handleAddUserSavedGauge(ug);
+                          }}
+                        >
+                          <span>★ {ug.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="win-menu-sep" />
+                </>
+              )}
+
               {PRESET_CATEGORIES.map((cat, idx) => {
                 const catItems = PRESET_CATALOG.filter(
                   (p) => p.category === cat.id
@@ -472,7 +839,7 @@ export const App: React.FC = () => {
                             className="win-menu-item"
                             onClick={() => {
                               setOpenMenu(null);
-                              handleAddPreset(item.type);
+                              handleAddBuiltInPreset(item.type);
                             }}
                           >
                             <span>{item.label}</span>
@@ -483,6 +850,30 @@ export const App: React.FC = () => {
                   </React.Fragment>
                 );
               })}
+
+              <div className="win-menu-sep" />
+              <button
+                type="button"
+                className="win-menu-item"
+                onClick={() => {
+                  setOpenMenu(null);
+                  handleAddPlacard();
+                }}
+              >
+                <span>Insert Cockpit Text Placard</span>
+              </button>
+              {selectedGauge && (
+                <button
+                  type="button"
+                  className="win-menu-item"
+                  onClick={() => {
+                    setOpenMenu(null);
+                    setShowSaveGaugeModal(true);
+                  }}
+                >
+                  <span>Save Selected Gauge as Preset...</span>
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -539,7 +930,32 @@ export const App: React.FC = () => {
                       handleDeleteGauge(selectedGauge.id);
                     }}
                   >
-                    <span>Delete Selected Instrument</span>
+                    <span>Delete Selected Instrument (Del)</span>
+                  </button>
+                </>
+              )}
+              {selectedPlacard && (
+                <>
+                  <div className="win-menu-sep" />
+                  <button
+                    type="button"
+                    className="win-menu-item"
+                    onClick={() => {
+                      setOpenMenu(null);
+                      handleDuplicatePlacard(selectedPlacard.id);
+                    }}
+                  >
+                    <span>Duplicate Selected Placard</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="win-menu-item"
+                    onClick={() => {
+                      setOpenMenu(null);
+                      handleDeletePlacard(selectedPlacard.id);
+                    }}
+                  >
+                    <span>Delete Selected Placard (Del)</span>
                   </button>
                 </>
               )}
@@ -615,17 +1031,25 @@ export const App: React.FC = () => {
           <button
             type="button"
             className="btn btn-sm"
-            onClick={() => setShowNewSheetModal(true)}
-            title="Start a new sheet from Standard 6-Pack, Twin Engine, Hydraulics/Cabin, or Blank presets"
+            onClick={() => setNewSheetModalTab('compose')}
+            title="Combine 6-Pack + Airplane Engine Clusters, or load/save Sheet Presets"
           >
             Sheet Presets / New...
+          </button>
+          <button
+            type="button"
+            className="tbtn"
+            onClick={() => setNewSheetModalTab('saved')}
+            title="Save your current sheet layout as a reusable preset"
+          >
+            Save Sheet Preset...
           </button>
           <div className="win-vsep" />
           <button type="button" className="tbtn" onClick={handleOpenProject}>
             Open...
           </button>
           <button type="button" className="tbtn" onClick={handleSaveProject}>
-            Save...
+            Save Project...
           </button>
           <div className="win-vsep" />
           <button type="button" className="tbtn" onClick={handleQuickExportPng}>
@@ -674,7 +1098,7 @@ export const App: React.FC = () => {
 
       {/* ==================== Main 3-Column Win32 Workspace ==================== */}
       <div className="workspace-grid">
-        {/* Left Toolbox: Categorized Instrument Tree + Active Sheet ListBox */}
+        {/* Left Toolbox: Categorized Instrument Tree + Active Sheet Items (Gauges + Placards) */}
         <aside className="left-sidebar">
           <div className="win-titlebar">
             <span>Instrument Catalog &amp; Sheet</span>
@@ -693,8 +1117,15 @@ export const App: React.FC = () => {
                 }
               >
                 <option value="all">
-                  All Categories ({PRESET_CATALOG.length} Gauges)
+                  All Categories (
+                  {PRESET_CATALOG.length + userPresets.gaugePresets.length}{' '}
+                  Gauges)
                 </option>
+                {userPresets.gaugePresets.length > 0 && (
+                  <option value="user_saved">
+                    ★ Saved User Gauges ({userPresets.gaugePresets.length})
+                  </option>
+                )}
                 {PRESET_CATEGORIES.map((cat) => {
                   const count = PRESET_CATALOG.filter(
                     (p) => p.category === cat.id
@@ -711,13 +1142,80 @@ export const App: React.FC = () => {
             <input
               type="text"
               className="input"
-              placeholder="Search (e.g. fuel, cabin, oil, horizon)..."
+              placeholder="Search (e.g. c402, fuel, egt, horizon)..."
               value={presetSearch}
               onChange={(e) => setPresetSearch(e.target.value)}
             />
 
             {/* Win2000 Collapsible Category TreeView */}
-            <div className="preset-tree-box">
+            <div className="preset-tree-box" style={{ height: 205 }}>
+              {/* User Saved Gauge Presets Category at top */}
+              {filteredUserGauges.length > 0 && (
+                <div>
+                  <button
+                    type="button"
+                    className="tree-cat-header"
+                    onClick={() => toggleCategoryExpand('user_saved')}
+                  >
+                    <span className="tree-cat-sign">
+                      {expandedCategories.user_saved ? '-' : '+'}
+                    </span>
+                    <span>
+                      ★ Saved User Gauges ({filteredUserGauges.length})
+                    </span>
+                  </button>
+                  {expandedCategories.user_saved &&
+                    filteredUserGauges.map((ug) => {
+                      const key = `user:${ug.id}`;
+                      const isHi = highlightedPreset === key;
+                      return (
+                        <div
+                          key={ug.id}
+                          className={`tree-preset-row ${isHi ? 'active' : ''}`}
+                          onClick={() => setHighlightedPreset(key)}
+                          onDoubleClick={() => handleAddUserSavedGauge(ug)}
+                          title={`${ug.label}\nDouble-click to insert`}
+                        >
+                          <span
+                            style={{
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            ★ {ug.shortLabel}
+                          </span>
+                          <div style={{ display: 'flex', gap: 2 }}>
+                            <button
+                              type="button"
+                              className="mini-icon-btn"
+                              style={{ width: 32, fontSize: 10 }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleAddUserSavedGauge(ug);
+                              }}
+                            >
+                              +Add
+                            </button>
+                            <button
+                              type="button"
+                              className="mini-icon-btn"
+                              style={{ width: 17, fontSize: 10 }}
+                              title="Delete saved preset"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteUserGaugePreset(ug.id);
+                              }}
+                            >
+                              X
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              )}
+
               {groupedPresets.map(({ category, items }) => {
                 const isExpanded =
                   categoryFilter !== 'all' ||
@@ -748,7 +1246,9 @@ export const App: React.FC = () => {
                               isHi ? 'active' : ''
                             }`}
                             onClick={() => setHighlightedPreset(item.type)}
-                            onDoubleClick={() => handleAddPreset(item.type)}
+                            onDoubleClick={() =>
+                              handleAddBuiltInPreset(item.type)
+                            }
                             title={`${item.label}\nDouble-click to insert onto sheet`}
                           >
                             <span
@@ -766,7 +1266,7 @@ export const App: React.FC = () => {
                               style={{ width: 34, fontSize: 10.5 }}
                               onClick={(e) => {
                                 e.stopPropagation();
-                                handleAddPreset(item.type);
+                                handleAddBuiltInPreset(item.type);
                               }}
                               title={`Insert ${item.label}`}
                             >
@@ -786,7 +1286,7 @@ export const App: React.FC = () => {
               style={{ padding: '5px 6px', gap: 3 }}
             >
               <div style={{ fontWeight: 700, fontSize: 11.5 }}>
-                {highlightedMeta.label}
+                {highlightedInfo.label}
               </div>
               <div
                 style={{
@@ -795,60 +1295,173 @@ export const App: React.FC = () => {
                   lineHeight: 1.25,
                 }}
               >
-                {highlightedMeta.description}
+                {highlightedInfo.description}
               </div>
               <button
                 type="button"
                 className="btn btn-sm btn-primary"
                 style={{ marginTop: 2, width: '100%' }}
-                onClick={() => handleAddPreset(highlightedMeta.type)}
+                onClick={highlightedInfo.onInsert}
               >
-                + Insert "{highlightedMeta.shortLabel}" onto Sheet
+                + Insert "{highlightedInfo.shortLabel}"
               </button>
             </div>
           </fieldset>
 
+          {/* Sheet Items Header (Both Instruments AND Placards!) */}
           <div
             style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
               padding: '2px 2px 0',
+              gap: 3,
             }}
           >
             <strong
-              style={{ color: 'var(--win-section-title)', fontSize: 12.5 }}
+              style={{ color: 'var(--win-section-title)', fontSize: 12 }}
             >
-              Sheet Instruments ({gauges.length})
+              Sheet Items ({totalSheetItems})
             </strong>
-            {selectedGauge && (
-              <div style={{ display: 'flex', gap: 2 }}>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  onClick={() => handleDuplicateGauge(selectedGauge.id)}
-                >
-                  Dup
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  onClick={() => handleDeleteGauge(selectedGauge.id)}
-                >
-                  Del
-                </button>
-              </div>
-            )}
+            <div style={{ display: 'flex', gap: 2 }}>
+              <button
+                type="button"
+                className="btn btn-sm"
+                style={{ padding: '0 5px' }}
+                onClick={handleAddPlacard}
+                title="Add a movable text placard onto the texture sheet"
+              >
+                +Placard
+              </button>
+              {selectedGauge && (
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    style={{ padding: '0 5px' }}
+                    onClick={() => setShowSaveGaugeModal(true)}
+                    title="Save selected instrument into User Presets"
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    style={{ padding: '0 5px' }}
+                    onClick={() => handleDuplicateGauge(selectedGauge.id)}
+                  >
+                    Dup
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    style={{ padding: '0 5px' }}
+                    onClick={() => handleDeleteGauge(selectedGauge.id)}
+                  >
+                    Del
+                  </button>
+                </>
+              )}
+              {selectedPlacard && (
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    style={{ padding: '0 5px' }}
+                    onClick={() => handleDuplicatePlacard(selectedPlacard.id)}
+                  >
+                    Dup
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    style={{ padding: '0 5px' }}
+                    onClick={() => handleDeletePlacard(selectedPlacard.id)}
+                  >
+                    Del
+                  </button>
+                </>
+              )}
+            </div>
           </div>
 
           <div className="layer-listbox">
+            {/* Render Sheet Placards right in the Sheet Items list so they can be selected, moved, or deleted! */}
+            {sheet.sheetTexts.map((st) => {
+              const isSel = st.id === selectedPlacardId;
+              return (
+                <div
+                  key={st.id}
+                  className={`layer-row ${isSel ? 'selected' : ''}`}
+                  onClick={() => {
+                    setSelectedGaugeId(null);
+                    setSelectedPlacardId(st.id);
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      minWidth: 0,
+                      flex: 1,
+                    }}
+                  >
+                    <span
+                      className="layer-row-title"
+                      style={{ opacity: st.enabled ? 1 : 0.5 }}
+                    >
+                      [Placard] {st.text}
+                    </span>
+                    <span className="layer-row-meta">
+                      X:{st.x} Y:{st.y} • {st.fontSizePx}px
+                    </span>
+                  </div>
+
+                  <div
+                    style={{ display: 'flex', gap: 2 }}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <button
+                      type="button"
+                      className="mini-icon-btn"
+                      title={st.enabled ? 'Visible (Click to Hide)' : 'Hidden'}
+                      onClick={() =>
+                        updateSheet({
+                          sheetTexts: sheet.sheetTexts.map((item) =>
+                            item.id === st.id
+                              ? { ...item, enabled: !item.enabled }
+                              : item
+                          ),
+                        })
+                      }
+                    >
+                      {st.enabled ? 'V' : '-'}
+                    </button>
+                    <button
+                      type="button"
+                      className="mini-icon-btn"
+                      title="Delete Placard"
+                      onClick={() => handleDeletePlacard(st.id)}
+                    >
+                      X
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* Render Gauges */}
             {gauges.map((g) => {
-              const isSelected = g.id === selectedGaugeId;
+              const isSelected =
+                g.id === selectedGaugeId && !selectedPlacardId;
               return (
                 <div
                   key={g.id}
                   className={`layer-row ${isSelected ? 'selected' : ''}`}
-                  onClick={() => setSelectedGaugeId(g.id)}
+                  onClick={() => {
+                    setSelectedPlacardId(null);
+                    setSelectedGaugeId(g.id);
+                  }}
                 >
                   <div
                     style={{
@@ -918,14 +1531,17 @@ export const App: React.FC = () => {
             sheet={sheet}
             gauges={gauges}
             selectedGaugeId={selectedGaugeId}
+            selectedPlacardId={selectedPlacardId}
             packGapPx={packGapPx}
             onChangePackGap={setPackGapPx}
             onSelectGauge={setSelectedGaugeId}
+            onSelectPlacard={setSelectedPlacardId}
             onMoveOrResizeGauge={(id, x, y, size) =>
               setGauges((prev) =>
                 prev.map((g) => (g.id === id ? { ...g, x, y, size } : g))
               )
             }
+            onMovePlacard={handleMovePlacard}
             onUpdateSheet={updateSheet}
             onAutoPackUniform={handleAutoPackUniform}
             onAutoPackProportional={handleAutoPackProportional}
@@ -963,9 +1579,11 @@ export const App: React.FC = () => {
         <GaugeInspector
           sheet={sheet}
           gauge={selectedGauge}
+          selectedPlacardId={selectedPlacardId}
           systemFonts={systemFonts}
           onUpdateSheet={updateSheet}
           onUpdateGauge={updateSelectedGauge}
+          onSaveGaugeAsPreset={() => setShowSaveGaugeModal(true)}
         />
       </div>
 
@@ -977,7 +1595,9 @@ export const App: React.FC = () => {
           {sheet.transparentBackground ? 'RGBA' : 'RGB'})
         </div>
         <div className="win-status-pane">
-          {selectedGauge
+          {selectedPlacard
+            ? `[Placard] ${selectedPlacard.text} (${selectedPlacard.x},${selectedPlacard.y})`
+            : selectedGauge
             ? `${selectedGauge.name} [${selectedGauge.x},${selectedGauge.y} ${selectedGauge.size}px]`
             : 'No Selection'}
         </div>
@@ -998,10 +1618,25 @@ export const App: React.FC = () => {
         />
       )}
 
-      {showNewSheetModal && (
+      {newSheetModalTab && (
         <NewSheetModal
+          initialTab={newSheetModalTab}
+          savedSheetPresets={userPresets.sheetPresets}
+          currentProjectName={sheet.projectName}
+          onComposeSheet={handleComposeSheet}
           onApplyTemplate={handleApplySheetTemplate}
-          onClose={() => setShowNewSheetModal(false)}
+          onLoadSavedSheetPreset={handleLoadUserSheetPreset}
+          onSaveCurrentSheetAsPreset={handleSaveCurrentSheetAsPreset}
+          onDeleteSavedSheetPreset={handleDeleteUserSheetPreset}
+          onClose={() => setNewSheetModalTab(null)}
+        />
+      )}
+
+      {showSaveGaugeModal && selectedGauge && (
+        <SaveGaugePresetModal
+          gauge={selectedGauge}
+          onSave={handleSaveSelectedGaugeAsPreset}
+          onClose={() => setShowSaveGaugeModal(false)}
         />
       )}
     </div>

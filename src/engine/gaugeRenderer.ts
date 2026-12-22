@@ -136,7 +136,8 @@ function drawArcOrRadialSingle(
   cy: number,
   radius: number,
   degStart: number,
-  degEnd: number
+  degEnd: number,
+  heightRatio = 1
 ) {
   if (arc.isRadialLine) {
     const rad = dialDegToCanvasRad(degStart);
@@ -146,13 +147,22 @@ function drawArcOrRadialSingle(
     ctx.lineWidth = Math.max(1, (arc.thicknessPct / 100) * radius);
     ctx.lineCap = 'butt';
     ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(rad) * rInner, cy + Math.sin(rad) * rInner);
-    ctx.lineTo(cx + Math.cos(rad) * rOuter, cy + Math.sin(rad) * rOuter);
+    ctx.moveTo(
+      cx + Math.cos(rad) * rInner,
+      cy + Math.sin(rad) * rInner * heightRatio
+    );
+    ctx.lineTo(
+      cx + Math.cos(rad) * rOuter,
+      cy + Math.sin(rad) * rOuter * heightRatio
+    );
     ctx.stroke();
   } else {
     const radStart = dialDegToCanvasRad(degStart);
     const radEnd = dialDegToCanvasRad(degEnd);
-    const rMid = ((arc.radiusPct - arc.thicknessPct * 0.5) / 100) * radius;
+    const rMid = Math.max(
+      1,
+      ((arc.radiusPct - arc.thicknessPct * 0.5) / 100) * radius
+    );
     const thickness = Math.max(1, (arc.thicknessPct / 100) * radius);
     const anticlockwise = degEnd < degStart;
 
@@ -160,7 +170,16 @@ function drawArcOrRadialSingle(
     ctx.lineWidth = thickness;
     ctx.lineCap = 'butt';
     ctx.beginPath();
-    ctx.arc(cx, cy, Math.max(1, rMid), radStart, radEnd, anticlockwise);
+    ctx.ellipse(
+      cx,
+      cy,
+      rMid,
+      Math.max(1, rMid * heightRatio),
+      0,
+      radStart,
+      radEnd,
+      anticlockwise
+    );
     ctx.stroke();
   }
 }
@@ -173,7 +192,8 @@ function drawArcOrRadial(
   cy: number,
   radius: number,
   mode: RenderPassMode,
-  mirrorDualOpposed = false
+  mirrorDualOpposed = false,
+  heightRatio = 1
 ) {
   if (!arc.enabled || mode === 'emission') return;
 
@@ -182,7 +202,16 @@ function drawArcOrRadial(
 
   const degStart = scaleValueToDialDeg(scale, arc.startValue, 1);
   const degEnd = scaleValueToDialDeg(scale, arc.endValue, 1);
-  drawArcOrRadialSingle(ctx, arc, cx, cy, radius, degStart, degEnd);
+  drawArcOrRadialSingle(
+    ctx,
+    arc,
+    cx,
+    cy,
+    radius,
+    degStart,
+    degEnd,
+    heightRatio
+  );
 
   if (mirrorDualOpposed) {
     drawArcOrRadialSingle(
@@ -192,7 +221,8 @@ function drawArcOrRadial(
       cy,
       radius,
       360 - degStart,
-      360 - degEnd
+      360 - degEnd,
+      heightRatio
     );
   }
 
@@ -207,35 +237,38 @@ function drawSingleTickAtDeg(
   rInner: number,
   rOuter: number,
   widthPx: number,
-  deg: number
+  deg: number,
+  heightRatio = 1
 ) {
   const rad = dialDegToCanvasRad(deg);
   const cos = Math.cos(rad);
   const sin = Math.sin(rad);
+  const xIn = cx + cos * rInner;
+  const yIn = cy + sin * rInner * heightRatio;
+  const xOut = cx + cos * rOuter;
+  const yOut = cy + sin * rOuter * heightRatio;
 
   if (tier.shape === 'pointed') {
-    const px = -sin;
-    const py = cos;
+    const dx = xOut - xIn;
+    const dy = yOut - yIn;
+    const segLen = Math.hypot(dx, dy) || 1;
+    const px = -dy / segLen;
+    const py = dx / segLen;
     const halfW = widthPx * 0.55;
-    const rMid = rInner + (rOuter - rInner) * 0.25;
+    const xMid = xIn + dx * 0.25;
+    const yMid = yIn + dy * 0.25;
     ctx.beginPath();
-    ctx.moveTo(cx + cos * rOuter + px * halfW, cy + sin * rOuter + py * halfW);
-    ctx.lineTo(cx + cos * rOuter - px * halfW, cy + sin * rOuter - py * halfW);
-    ctx.lineTo(
-      cx + cos * rMid - px * halfW * 0.7,
-      cy + sin * rMid - py * halfW * 0.7
-    );
-    ctx.lineTo(cx + cos * rInner, cy + sin * rInner);
-    ctx.lineTo(
-      cx + cos * rMid + px * halfW * 0.7,
-      cy + sin * rMid + py * halfW * 0.7
-    );
+    ctx.moveTo(xOut + px * halfW, yOut + py * halfW);
+    ctx.lineTo(xOut - px * halfW, yOut - py * halfW);
+    ctx.lineTo(xMid - px * halfW * 0.7, yMid - py * halfW * 0.7);
+    ctx.lineTo(xIn, yIn);
+    ctx.lineTo(xMid + px * halfW * 0.7, yMid + py * halfW * 0.7);
     ctx.closePath();
     ctx.fill();
   } else {
     ctx.beginPath();
-    ctx.moveTo(cx + cos * rInner, cy + sin * rInner);
-    ctx.lineTo(cx + cos * rOuter, cy + sin * rOuter);
+    ctx.moveTo(xIn, yIn);
+    ctx.lineTo(xOut, yOut);
     ctx.stroke();
   }
 }
@@ -250,7 +283,8 @@ function drawTickTierForScale(
   mode: RenderPassMode,
   occupiedValues?: Set<string>,
   mirrorDualOpposed = false,
-  tickDirection: 'inward' | 'outward' = 'inward'
+  tickDirection: 'inward' | 'outward' = 'inward',
+  heightRatio = 1
 ) {
   if (!tier.enabled) return;
   if (mode === 'emission' && !tier.emissive) return;
@@ -295,7 +329,17 @@ function drawTickTierForScale(
       occupiedValues?.add(key);
 
       const deg = scaleValueToDialDeg(scale, val, dir);
-      drawSingleTickAtDeg(ctx, tier, cx, cy, rInner, rOuter, widthPx, deg);
+      drawSingleTickAtDeg(
+        ctx,
+        tier,
+        cx,
+        cy,
+        rInner,
+        rOuter,
+        widthPx,
+        deg,
+        heightRatio
+      );
 
       if (mirrorDualOpposed) {
         drawSingleTickAtDeg(
@@ -306,7 +350,8 @@ function drawTickTierForScale(
           rInner,
           rOuter,
           widthPx,
-          360 - deg
+          360 - deg,
+          heightRatio
         );
       }
     }
@@ -323,7 +368,8 @@ function drawScaleNumbersForScale(
   cy: number,
   radius: number,
   mode: RenderPassMode,
-  mirrorDualOpposed = false
+  mirrorDualOpposed = false,
+  heightRatio = 1
 ) {
   if (!cfg.enabled) return;
   if (mode === 'emission' && !cfg.emissive) return;
@@ -363,7 +409,7 @@ function drawScaleNumbersForScale(
   const placeLabelAtDeg = (label: string, deg: number) => {
     const rad = dialDegToCanvasRad(deg);
     const tx = cx + Math.cos(rad) * rText;
-    const ty = cy + Math.sin(rad) * rText;
+    const ty = cy + Math.sin(rad) * rText * heightRatio;
 
     for (const prev of drawnPositions) {
       if (Math.hypot(tx - prev.x, ty - prev.y) < fontSizePx * 0.62) {
@@ -1511,6 +1557,23 @@ export function drawNeedleGeometry(
   ctx.restore();
 }
 
+function mapEllipticalNeedleAngleAndReach(
+  parametricDialDeg: number,
+  heightRatio: number
+): { trueDialDeg: number; reachScale: number } {
+  if (Math.abs(heightRatio - 1) < 1e-4) {
+    return { trueDialDeg: parametricDialDeg, reachScale: 1 };
+  }
+  const rad = dialDegToCanvasRad(parametricDialDeg);
+  const dx = Math.cos(rad);
+  const dy = Math.sin(rad) * heightRatio;
+  const trueRad = Math.atan2(dy, dx);
+  return {
+    trueDialDeg: trueRad / DEG_TO_RAD + 90,
+    reachScale: Math.hypot(dx, dy),
+  };
+}
+
 /**
  * Renders an individual offset-pivot SubDial (scale markings + arcs + numerals).
  */
@@ -1527,13 +1590,24 @@ function renderSubDialMarkings(
   const subCx = mainCx + (sub.pivotXPct / 100) * mainRadius;
   const subCy = mainCy + (sub.pivotYPct / 100) * mainRadius;
   const subR = Math.max(4, (sub.radiusPct / 100) * mainRadius);
+  const hRatio = Math.max(0.25, (sub.circleHeightPct ?? 100) / 100);
 
   // 1. Color operating arcs & radial limits
   for (const arc of sub.arcs) {
-    drawArcOrRadial(ctx, sub.scale, arc, subCx, subCy, subR, mode, false);
+    drawArcOrRadial(
+      ctx,
+      sub.scale,
+      arc,
+      subCx,
+      subCy,
+      subR,
+      mode,
+      false,
+      hRatio
+    );
   }
 
-  // 2. Graduation baseline spine arc (used e.g. on C402 inward-curving `)(` EGT scales!)
+  // 2. Graduation baseline spine arc (used e.g. on C402 inward-curving `)(` EGT & Fuel scales!)
   if (
     sub.gradRingEnabled &&
     (mode === 'albedo' || (mode === 'emission' && sub.gradRingEmissive))
@@ -1549,16 +1623,18 @@ function renderSubDialMarkings(
       ctx.shadowColor = col;
       ctx.shadowBlur = subR * 0.03;
     }
-    const rGrad = (sub.gradRingRadiusPct / 100) * subR;
+    const rGrad = Math.max(1, (sub.gradRingRadiusPct / 100) * subR);
     const startRad = dialDegToCanvasRad(sub.scale.startAngleDeg);
     const endRad = dialDegToCanvasRad(
       sub.scale.startAngleDeg + sub.scale.sweepAngleDeg
     );
     ctx.beginPath();
-    ctx.arc(
+    ctx.ellipse(
       subCx,
       subCy,
       rGrad,
+      Math.max(1, rGrad * hRatio),
+      0,
       startRad,
       endRad,
       sub.scale.sweepAngleDeg < 0
@@ -1579,7 +1655,8 @@ function renderSubDialMarkings(
     mode,
     occupied,
     false,
-    sub.tickDirection
+    sub.tickDirection,
+    hRatio
   );
   drawTickTierForScale(
     ctx,
@@ -1591,7 +1668,8 @@ function renderSubDialMarkings(
     mode,
     occupied,
     false,
-    sub.tickDirection
+    sub.tickDirection,
+    hRatio
   );
 
   // 4. Sub-Dial Scale Numbers
@@ -1603,7 +1681,8 @@ function renderSubDialMarkings(
     subCy,
     subR,
     mode,
-    false
+    false,
+    hRatio
   );
 }
 
@@ -1625,6 +1704,7 @@ function renderSubDialNeedle(
   const subCx = mainCx + (sub.pivotXPct / 100) * mainRadius;
   const subCy = mainCy + (sub.pivotYPct / 100) * mainRadius;
   const subR = Math.max(4, (sub.radiusPct / 100) * mainRadius);
+  const hRatio = Math.max(0.25, (sub.circleHeightPct ?? 100) / 100);
 
   const val =
     previewSweepNormalized !== undefined
@@ -1632,14 +1712,18 @@ function renderSubDialNeedle(
         previewSweepNormalized * (sub.scale.maxValue - sub.scale.minValue)
       : sub.needle.testValue;
 
-  const deg = scaleValueToDialDeg(sub.scale, val, 1);
+  const rawDeg = scaleValueToDialDeg(sub.scale, val, 1);
+  const { trueDialDeg, reachScale } = mapEllipticalNeedleAngleAndReach(
+    rawDeg,
+    hRatio
+  );
 
   const subNeedleCfg: GaugeNeedleConfig = {
     renderMode: gauge.needle.renderMode,
     includeInNeedleSheet: false,
     style: 'slim_baton',
     testValue: val,
-    lengthPct: sub.needle.lengthPct,
+    lengthPct: sub.needle.lengthPct * reachScale,
     tailLengthPct: sub.needle.tailLengthPct,
     widthPct: sub.needle.widthPct,
     bodyColor: sub.needle.bodyColor,
@@ -1652,7 +1736,7 @@ function renderSubDialNeedle(
     emissiveColor: gauge.needle.emissiveColor,
   };
 
-  drawNeedleGeometry(ctx, subNeedleCfg, subCx, subCy, subR, deg, mode);
+  drawNeedleGeometry(ctx, subNeedleCfg, subCx, subCy, subR, trueDialDeg, mode);
 }
 
 /**
@@ -1898,7 +1982,18 @@ export function renderGauge(
     needleVal
   );
 
-  // Skip radial arcs/ticks/numbers when overlay uses its own linear/annunciator/unmasked-UV layout
+  const scaleCx = cx + ((gauge.scale.offsetXPct ?? 0) / 100) * radius;
+  const scaleCy = cy + ((gauge.scale.offsetYPct ?? 0) / 100) * radius;
+  const scaleR = Math.max(
+    4,
+    radius * ((gauge.scale.scaleRadiusPct ?? 100) / 100)
+  );
+  const mainHeightRatio = Math.max(
+    0.25,
+    (gauge.scale.circleHeightPct ?? 100) / 100
+  );
+
+  // 3. Primary Scale (unless hidden for pure Multi-SubDial gauges like C402 Dual EGT / Dual Fuel or 3-in-1 Cluster)
   const usesRadialScale =
     !gauge.face.hidePrimaryScale &&
     overlay !== 'vertical_sight' &&
@@ -1914,26 +2009,31 @@ export function renderGauge(
         ctx,
         gauge.scale,
         arc,
-        cx,
-        cy,
-        radius,
+        scaleCx,
+        scaleCy,
+        scaleR,
         mode,
-        isDualOpposed
+        isDualOpposed,
+        mainHeightRatio
       );
     }
 
     if (gauge.face.gradRingEnabled && mode === 'albedo') {
       ctx.save();
       ctx.strokeStyle = gauge.face.gradRingColor;
-      ctx.lineWidth = Math.max(1, (gauge.face.gradRingWidthPct / 100) * radius);
-      const rGrad = (gauge.face.gradRingRadiusPct / 100) * radius;
+      ctx.lineWidth = Math.max(
+        1,
+        (gauge.face.gradRingWidthPct / 100) * scaleR
+      );
+      const rGrad = Math.max(1, (gauge.face.gradRingRadiusPct / 100) * scaleR);
+      const rGradY = Math.max(1, rGrad * mainHeightRatio);
       const startRad = dialDegToCanvasRad(gauge.scale.startAngleDeg);
       const endRad = dialDegToCanvasRad(
         gauge.scale.startAngleDeg + gauge.scale.sweepAngleDeg
       );
       ctx.beginPath();
       if (Math.abs(gauge.scale.sweepAngleDeg) >= 359.9) {
-        ctx.arc(cx, cy, rGrad, 0, Math.PI * 2);
+        ctx.ellipse(scaleCx, scaleCy, rGrad, rGradY, 0, 0, Math.PI * 2);
       } else if (gauge.scale.mirrorSymmetric) {
         const upEnd = dialDegToCanvasRad(
           gauge.scale.startAngleDeg + gauge.scale.sweepAngleDeg
@@ -1941,12 +2041,14 @@ export function renderGauge(
         const dnEnd = dialDegToCanvasRad(
           gauge.scale.startAngleDeg - gauge.scale.sweepAngleDeg
         );
-        ctx.arc(cx, cy, rGrad, dnEnd, upEnd, false);
+        ctx.ellipse(scaleCx, scaleCy, rGrad, rGradY, 0, dnEnd, upEnd, false);
       } else {
-        ctx.arc(
-          cx,
-          cy,
+        ctx.ellipse(
+          scaleCx,
+          scaleCy,
           rGrad,
+          rGradY,
+          0,
           startRad,
           endRad,
           gauge.scale.sweepAngleDeg < 0
@@ -1961,45 +2063,52 @@ export function renderGauge(
       ctx,
       gauge.scale,
       gauge.ticks.major,
-      cx,
-      cy,
-      radius,
+      scaleCx,
+      scaleCy,
+      scaleR,
       mode,
       occupiedTicks,
-      isDualOpposed
+      isDualOpposed,
+      'inward',
+      mainHeightRatio
     );
     drawTickTierForScale(
       ctx,
       gauge.scale,
       gauge.ticks.medium,
-      cx,
-      cy,
-      radius,
+      scaleCx,
+      scaleCy,
+      scaleR,
       mode,
       occupiedTicks,
-      isDualOpposed
+      isDualOpposed,
+      'inward',
+      mainHeightRatio
     );
     drawTickTierForScale(
       ctx,
       gauge.scale,
       gauge.ticks.minor,
-      cx,
-      cy,
-      radius,
+      scaleCx,
+      scaleCy,
+      scaleR,
       mode,
       occupiedTicks,
-      isDualOpposed
+      isDualOpposed,
+      'inward',
+      mainHeightRatio
     );
 
     drawScaleNumbersForScale(
       ctx,
       gauge.scale,
       gauge.numbers,
-      cx,
-      cy,
-      radius,
+      scaleCx,
+      scaleCy,
+      scaleR,
       mode,
-      isDualOpposed
+      isDualOpposed,
+      mainHeightRatio
     );
   }
 
@@ -2057,7 +2166,7 @@ export function renderGauge(
     drawManualTexts(ctx, gauge.texts, cx, cy, radius, mode);
   }
 
-  // 9. 3D Pivot Alignment Guides (Main center OR all Sub-Dial pivots!)
+  // 9. 3D Pivot Alignment Guides (Main scale pivot OR all Sub-Dial pivots!)
   if (mode === 'albedo' && gauge.face.centerPivotGuide !== 'none') {
     if (activeSubDials.length > 0 && gauge.face.hidePrimaryScale) {
       for (const sub of activeSubDials) {
@@ -2073,8 +2182,8 @@ export function renderGauge(
     } else {
       drawPivotMarker(
         ctx,
-        cx,
-        cy,
+        scaleCx,
+        scaleCy,
         radius,
         gauge.face.centerPivotGuide,
         gauge.face.centerPivotColor
@@ -2091,41 +2200,70 @@ export function renderGauge(
     overlay !== 'vertical_sight' &&
     overlay !== 'annunciator_panel'
   ) {
-    const deg = valueToDialDeg(gauge, needleVal, needleVal < 0 ? -1 : 1);
+    const rawDeg = valueToDialDeg(gauge, needleVal, needleVal < 0 ? -1 : 1);
+    const { trueDialDeg, reachScale } = mapEllipticalNeedleAngleAndReach(
+      rawDeg,
+      mainHeightRatio
+    );
+    const mainNeedleScaled: GaugeNeedleConfig = {
+      ...gauge.needle,
+      lengthPct: gauge.needle.lengthPct * reachScale,
+    };
+
     if (overlay === 'dual_opposed') {
       drawNeedleGeometry(
         ctx,
-        gauge.needle,
-        cx - radius * 0.16,
-        cy,
-        radius * 0.88,
-        deg,
+        mainNeedleScaled,
+        scaleCx - scaleR * 0.16,
+        scaleCy,
+        scaleR * 0.88,
+        trueDialDeg,
         mode
       );
+      const { trueDialDeg: mirDeg, reachScale: mirReach } =
+        mapEllipticalNeedleAngleAndReach(360 - rawDeg, mainHeightRatio);
       drawNeedleGeometry(
         ctx,
-        gauge.needle,
-        cx + radius * 0.16,
-        cy,
-        radius * 0.88,
-        360 - deg,
+        { ...gauge.needle, lengthPct: gauge.needle.lengthPct * mirReach },
+        scaleCx + scaleR * 0.16,
+        scaleCy,
+        scaleR * 0.88,
+        mirDeg,
         mode
       );
     } else if (gauge.needle.dualConcentric) {
-      // Draw Right Engine needle slightly beneath, then Left Engine needle on top
       const secondVal =
         gauge.needle.secondTestValue !== undefined
           ? gauge.needle.secondTestValue
           : needleVal * 0.94;
-      const deg2 = valueToDialDeg(gauge, secondVal, secondVal < 0 ? -1 : 1);
+      const rawDeg2 = valueToDialDeg(gauge, secondVal, secondVal < 0 ? -1 : 1);
+      const { trueDialDeg: deg2, reachScale: reach2 } =
+        mapEllipticalNeedleAngleAndReach(rawDeg2, mainHeightRatio);
       const secondNeedle: GaugeNeedleConfig = {
         ...gauge.needle,
+        lengthPct: gauge.needle.lengthPct * reach2,
         tipColor: gauge.needle.secondTipColor || '#38bdf8',
       };
-      drawNeedleGeometry(ctx, secondNeedle, cx, cy, radius, deg2, mode);
-      drawNeedleGeometry(ctx, gauge.needle, cx, cy, radius, deg, mode);
+      drawNeedleGeometry(ctx, secondNeedle, scaleCx, scaleCy, scaleR, deg2, mode);
+      drawNeedleGeometry(
+        ctx,
+        mainNeedleScaled,
+        scaleCx,
+        scaleCy,
+        scaleR,
+        trueDialDeg,
+        mode
+      );
     } else {
-      drawNeedleGeometry(ctx, gauge.needle, cx, cy, radius, deg, mode);
+      drawNeedleGeometry(
+        ctx,
+        mainNeedleScaled,
+        scaleCx,
+        scaleCy,
+        scaleR,
+        trueDialDeg,
+        mode
+      );
     }
   }
 

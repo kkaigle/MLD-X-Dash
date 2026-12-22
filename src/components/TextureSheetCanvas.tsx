@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import {
   GaugeItem,
   RenderPassMode,
+  SheetTextItem,
   TextureSheetConfig,
 } from '../types/instrument';
 import { renderTextureSheet } from '../engine/gaugeRenderer';
@@ -10,13 +11,36 @@ interface TextureSheetCanvasProps {
   sheet: TextureSheetConfig;
   gauges: GaugeItem[];
   selectedGaugeId: string | null;
+  selectedPlacardId: string | null;
   packGapPx: number;
   onChangePackGap: (gap: number) => void;
   onSelectGauge: (id: string | null) => void;
+  onSelectPlacard: (id: string | null) => void;
   onMoveOrResizeGauge: (id: string, x: number, y: number, size: number) => void;
+  onMovePlacard: (id: string, x: number, y: number) => void;
   onUpdateSheet: (patch: Partial<TextureSheetConfig>) => void;
   onAutoPackUniform: () => void;
   onAutoPackProportional: () => void;
+}
+
+function estimatePlacardBounds(st: SheetTextItem): {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+} {
+  const charLen = Math.max(1, st.text.length);
+  const rawW =
+    charLen * st.fontSizePx * 0.58 + st.letterSpacingPx * Math.max(0, charLen - 1);
+  const pad = st.showBackground ? st.backgroundPaddingPx : 6;
+  const width = Math.max(48, rawW + pad * 2.4);
+  const height = Math.max(24, st.fontSizePx * 1.3 + pad * 1.4);
+  return {
+    left: st.x - width / 2,
+    top: st.y - height / 2,
+    width,
+    height,
+  };
 }
 
 type DragState =
@@ -44,16 +68,27 @@ type DragState =
       origX: number;
       origY: number;
       origSize: number;
+    }
+  | {
+      kind: 'move_placard';
+      placardId: string;
+      startSheetX: number;
+      startSheetY: number;
+      origX: number;
+      origY: number;
     };
 
 export const TextureSheetCanvas: React.FC<TextureSheetCanvasProps> = ({
   sheet,
   gauges,
   selectedGaugeId,
+  selectedPlacardId,
   packGapPx,
   onChangePackGap,
   onSelectGauge,
+  onSelectPlacard,
   onMoveOrResizeGauge,
+  onMovePlacard,
   onUpdateSheet,
   onAutoPackUniform,
   onAutoPackProportional,
@@ -167,10 +202,36 @@ export const TextureSheetCanvas: React.FC<TextureSheetCanvasProps> = ({
       }
     }
 
+    // Hit-test topmost Sheet Placard first (since placards render above gauges)
+    for (let i = sheet.sheetTexts.length - 1; i >= 0; i--) {
+      const st = sheet.sheetTexts[i];
+      if (!st.enabled) continue;
+      const b = estimatePlacardBounds(st);
+      if (
+        sx >= b.left &&
+        sx <= b.left + b.width &&
+        sy >= b.top &&
+        sy <= b.top + b.height
+      ) {
+        onSelectGauge(null);
+        onSelectPlacard(st.id);
+        setDragState({
+          kind: 'move_placard',
+          placardId: st.id,
+          startSheetX: sx,
+          startSheetY: sy,
+          origX: st.x,
+          origY: st.y,
+        });
+        return;
+      }
+    }
+
     for (let i = gauges.length - 1; i >= 0; i--) {
       const g = gauges[i];
       if (!g.visible) continue;
       if (sx >= g.x && sx <= g.x + g.size && sy >= g.y && sy <= g.y + g.size) {
+        onSelectPlacard(null);
         onSelectGauge(g.id);
         if (!g.locked) {
           setDragState({
@@ -188,6 +249,7 @@ export const TextureSheetCanvas: React.FC<TextureSheetCanvasProps> = ({
     }
 
     onSelectGauge(null);
+    onSelectPlacard(null);
     setDragState({
       kind: 'pan',
       startClientX: e.clientX,
@@ -230,6 +292,12 @@ export const TextureSheetCanvas: React.FC<TextureSheetCanvasProps> = ({
           dragState.origY,
           snappedSize
         );
+      } else if (dragState.kind === 'move_placard') {
+        const dx = sx - dragState.startSheetX;
+        const dy = sy - dragState.startSheetY;
+        const nx = Math.round(dragState.origX + dx);
+        const ny = Math.round(dragState.origY + dy);
+        onMovePlacard(dragState.placardId, nx, ny);
       }
     };
 
@@ -264,6 +332,12 @@ export const TextureSheetCanvas: React.FC<TextureSheetCanvasProps> = ({
   const selectedGauge = gauges.find(
     (g) => g.id === selectedGaugeId && g.visible
   );
+  const selectedPlacard = sheet.sheetTexts.find(
+    (st) => st.id === selectedPlacardId && st.enabled
+  );
+  const selectedPlacardBox = selectedPlacard
+    ? estimatePlacardBounds(selectedPlacard)
+    : null;
 
   return (
     <div className="canvas-frame">
@@ -481,6 +555,41 @@ export const TextureSheetCanvas: React.FC<TextureSheetCanvasProps> = ({
                   }}
                 />
               )}
+            </div>
+          )}
+
+          {/* Selection Marquee for Selected Global Sheet Placard */}
+          {selectedPlacard && selectedPlacardBox && (
+            <div
+              style={{
+                position: 'absolute',
+                left: selectedPlacardBox.left * zoom,
+                top: selectedPlacardBox.top * zoom,
+                width: selectedPlacardBox.width * zoom,
+                height: selectedPlacardBox.height * zoom,
+                border: '1px dashed #ffffff',
+                outline: '1px dashed #000000',
+                outlineOffset: -1,
+                pointerEvents: 'none',
+              }}
+            >
+              <div
+                style={{
+                  position: 'absolute',
+                  top: -17,
+                  left: -1,
+                  background: '#ffffe1',
+                  color: '#000000',
+                  border: '1px solid #000000',
+                  fontSize: 10,
+                  fontFamily: 'Tahoma, sans-serif',
+                  padding: '0 4px',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                [Placard] {selectedPlacard.text} ({selectedPlacard.x},
+                {selectedPlacard.y})
+              </div>
             </div>
           )}
         </div>

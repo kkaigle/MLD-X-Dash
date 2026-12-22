@@ -213,10 +213,10 @@ export const PRESET_CATALOG: PresetCatalogEntry[] = [
   {
     type: 'dual_fuel_qty',
     category: 'twin_multi_engine',
-    label: 'C402 Dual Fuel Quantity (0–100 Gal L/R)',
-    shortLabel: 'Dual Fuel Qty (L/R)',
+    label: 'C402 Dual Fuel Quantity — Inward Half-Circles )( (L/R)',
+    shortLabel: 'C402 Fuel Qty )(',
     description:
-      'Dual opposed Left and Right wet-wing fuel quantity indicator (0–100 U.S. Gal per side)',
+      'Inward-facing )( almost-half-circle Left & Right tank fuel quantity scales (0–103 U.S. Gal)',
   },
 
   // 3. Single-Scale Engine and System Gauges
@@ -258,6 +258,14 @@ export const PRESET_CATALOG: PresetCatalogEntry[] = [
     shortLabel: 'Fuel Pressure',
     description:
       '0–25 PSI engine fuel pressure dial with min/max red radial limits',
+  },
+  {
+    type: 'fuel_qty_half',
+    category: 'engine_systems',
+    label: 'Fuel Level Indicator (Half-Circle Arc Style)',
+    shortLabel: 'Fuel Level (1/2 Cir)',
+    description:
+      '166° almost-half-circle fuel quantity gauge (E – 1/4 – 1/2 – 3/4 – F) with adjustable arc & height',
   },
   {
     type: 'cowl_flap',
@@ -2094,69 +2102,112 @@ export function createGaugeFromPreset(
   if (preset === 'dual_fuel_qty') {
     const g = makeBaseCircularGauge(
       'dual_fuel_qty',
-      'C402C Dual Fuel Quantity (0–100 Gal L/R)',
+      'C402C Dual Fuel Qty — Inward )( (L/R)',
       x,
       y,
       size
     );
-    // C402C Main Wet-Wing Fuel System (~103 gal usable per side, 206 gal total)
-    g.face.overlayType = 'dual_opposed';
-    g.scale = {
+    // Inward-facing back-to-back almost-half-circle `)(` scales (156° sweep per side!)
+    g.face.hidePrimaryScale = true;
+    g.face.centerMask = 'dual_side_caps';
+    g.face.centerMaskColor = '#1a1d23';
+
+    const leftTank = createSubDialSlot('left_inward');
+    leftTank.name = 'Left Fuel Tank )';
+    leftTank.pivotXPct = -68;
+    leftTank.pivotYPct = 0;
+    leftTank.radiusPct = 62;
+    leftTank.circleHeightPct = 100;
+    leftTank.scale = {
       minValue: 0,
-      maxValue: 103,
-      startAngleDeg: 215,
-      sweepAngleDeg: 110,
+      maxValue: 100,
+      startAngleDeg: 168, // 90° + 78° (bottom)
+      sweepAngleDeg: -156, // 156° almost-half-circle sweeping CCW up to 12° (top)
       mirrorSymmetric: false,
     };
-    g.arcs = [
+    leftTank.arcs = [
       {
         id: uid('arc'),
-        label: 'Low Fuel Red Warning (0–10 Gal)',
+        label: 'Low Fuel Red Warning (0–12 Gal)',
         enabled: true,
         startValue: 0,
-        endValue: 10,
-        radiusPct: 88,
-        thicknessPct: 4.8,
+        endValue: 12,
+        radiusPct: 96,
+        thicknessPct: 6.5,
         color: '#ef3b2d',
         opacity: 1,
         isRadialLine: false,
-        radialLengthPct: 14,
+        radialLengthPct: 16,
       },
       {
         id: uid('arc'),
-        label: 'Usable Fuel Green Arc (10–103 Gal)',
+        label: 'Usable Fuel Green (12–100 Gal)',
         enabled: true,
-        startValue: 10,
-        endValue: 103,
-        radiusPct: 88,
-        thicknessPct: 4.8,
+        startValue: 12,
+        endValue: 100,
+        radiusPct: 96,
+        thicknessPct: 4.5,
         color: '#22a854',
-        opacity: 1,
+        opacity: 0.9,
         isRadialLine: false,
-        radialLengthPct: 14,
+        radialLengthPct: 16,
       },
     ];
-    g.ticks.major = { ...g.ticks.major, step: 25, radiusOuterPct: 89 };
-    g.ticks.medium = { ...g.ticks.medium, step: 12.5, radiusOuterPct: 89 };
-    g.ticks.minor.enabled = false;
-    g.numbers = {
-      ...g.numbers,
+    leftTank.ticks.major = {
+      ...leftTank.ticks.major,
       step: 25,
+      startAtValue: 0,
       endAtValue: 100,
-      radiusPct: 60,
-      fontSizePct: 10.2,
-      customOverrides: '0=E',
+      radiusOuterPct: 96,
+      lengthPct: 16,
+      widthPct: 2.6,
     };
+    leftTank.ticks.medium = {
+      ...leftTank.ticks.medium,
+      step: 12.5,
+      startAtValue: 0,
+      endAtValue: 100,
+      radiusOuterPct: 96,
+      lengthPct: 10,
+      widthPct: 1.7,
+    };
+    leftTank.numbers = {
+      ...leftTank.numbers,
+      step: 25,
+      startAtValue: 0,
+      endAtValue: 100,
+      radiusPct: 63,
+      fontSizePct: 13.5,
+      customOverrides: '0=E, 100=F',
+    };
+    leftTank.needle.testValue = 75;
+
+    const rightTank = createSubDialSlot('right_inward');
+    rightTank.name = 'Right Fuel Tank (';
+    rightTank.pivotXPct = 68;
+    rightTank.pivotYPct = 0;
+    rightTank.radiusPct = 62;
+    rightTank.circleHeightPct = 100;
+    rightTank.scale = {
+      minValue: 0,
+      maxValue: 100,
+      startAngleDeg: 192, // 270° - 78° (bottom)
+      sweepAngleDeg: 156, // 156° almost-half-circle sweeping CW up to 348° (top)
+      mirrorSymmetric: false,
+    };
+    rightTank.arcs = structuredClone(leftTank.arcs);
+    rightTank.ticks = structuredClone(leftTank.ticks);
+    rightTank.numbers = structuredClone(leftTank.numbers);
+    rightTank.needle.testValue = 72;
+
+    g.subDials = [leftTank, rightTank];
     g.texts = [
-      addLabel('FUEL', 0, -68, 9.0),
-      addLabel('QUANTITY', 0, -55, 6.8),
-      addLabel('LEFT', -21, 0, 6.6, '#cbd2dc'),
-      addLabel('RIGHT', 22, 0, 6.6, '#cbd2dc'),
-      addLabel('U.S. GALLONS', 0, 63, 5.8, '#cbd2dc'),
+      addLabel('FUEL', 0, -75, 8.8),
+      addLabel('QTY', 0, -63, 7.2, '#cbd2dc'),
+      addLabel('L', -76, 0, 10.0),
+      addLabel('R', 76, 0, 10.0),
+      addLabel('U.S. GAL', 0, 75, 6.4, '#cbd2dc'),
     ];
-    g.needle.style = 'slim_baton';
-    g.needle.lengthPct = 70;
-    g.needle.testValue = 75;
     return g;
   }
 
@@ -2447,6 +2498,78 @@ export function createGaugeFromPreset(
     g.needle.style = 'slim_baton';
     g.needle.tipColor = '#ff6b35';
     g.needle.testValue = 185;
+    return g;
+  }
+
+  if (preset === 'fuel_qty_half') {
+    const subSize = Math.min(size, 576);
+    const g = makeBaseCircularGauge(
+      'fuel_qty_half',
+      'Fuel Level (Half-Circle Style)',
+      x,
+      y,
+      subSize
+    );
+    g.face.gradRingEnabled = true;
+    g.face.gradRingRadiusPct = 88;
+    g.face.gradRingWidthPct = 1.6;
+    // 166° almost-half-circle centered at 12 o'clock (277° -> +166° -> 83°), dropped down slightly so half-circle fills dial
+    g.scale = {
+      minValue: 0,
+      maxValue: 100,
+      startAngleDeg: 277,
+      sweepAngleDeg: 166,
+      mirrorSymmetric: false,
+      scaleRadiusPct: 88,
+      circleHeightPct: 100,
+      offsetXPct: 0,
+      offsetYPct: 24,
+    };
+    g.arcs = [
+      {
+        id: uid('arc'),
+        label: 'Empty Red Warning (0–12%)',
+        enabled: true,
+        startValue: 0,
+        endValue: 12,
+        radiusPct: 88,
+        thicknessPct: 5.5,
+        color: '#ef3b2d',
+        opacity: 1,
+        isRadialLine: false,
+        radialLengthPct: 14,
+      },
+      {
+        id: uid('arc'),
+        label: 'Normal Fuel Green (12–100%)',
+        enabled: true,
+        startValue: 12,
+        endValue: 100,
+        radiusPct: 88,
+        thicknessPct: 4.5,
+        color: '#22a854',
+        opacity: 1,
+        isRadialLine: false,
+        radialLengthPct: 14,
+      },
+    ];
+    g.ticks.major = { ...g.ticks.major, step: 25, radiusOuterPct: 88 };
+    g.ticks.medium = { ...g.ticks.medium, step: 12.5, radiusOuterPct: 88 };
+    g.ticks.minor.enabled = false;
+    g.numbers = {
+      ...g.numbers,
+      step: 25,
+      radiusPct: 60,
+      fontSizePct: 12.0,
+      customOverrides: '0=E, 25=1/4, 50=1/2, 75=3/4, 100=F',
+    };
+    g.texts = [
+      addLabel('FUEL', 0, -2, 9.5),
+      addLabel('QUANTITY', 0, 52, 7.6, '#cbd2dc'),
+    ];
+    g.needle.style = 'slim_baton';
+    g.needle.lengthPct = 82;
+    g.needle.testValue = 65;
     return g;
   }
 
@@ -3228,15 +3351,25 @@ export function buildComposableAircraftGauges(
     }
     if (opts.includeEngines) {
       const c172Fuel = createGaugeFromPreset('dual_fuel_qty', 0, 0, dEngine);
-      c172Fuel.name = 'Dual Fuel Qty (0–26 Gal L/R)';
-      c172Fuel.scale.maxValue = 26;
-      c172Fuel.arcs[1].endValue = 26;
-      c172Fuel.ticks.major.step = 6.5;
-      c172Fuel.ticks.medium.step = 3.25;
-      c172Fuel.numbers.step = 6.5;
-      c172Fuel.numbers.endAtValue = 26;
-      c172Fuel.numbers.customOverrides = '0=E, 6.5=1/4, 13=1/2, 19.5=3/4, 26=F';
-      c172Fuel.needle.testValue = 19.5;
+      c172Fuel.name = 'Dual Fuel Qty — Inward )( (0–26 Gal)';
+      if (c172Fuel.subDials) {
+        for (const sd of c172Fuel.subDials) {
+          sd.scale.maxValue = 26;
+          if (sd.arcs[0]) sd.arcs[0].endValue = 3.5;
+          if (sd.arcs[1]) {
+            sd.arcs[1].startValue = 3.5;
+            sd.arcs[1].endValue = 26;
+          }
+          sd.ticks.major.step = 6.5;
+          sd.ticks.major.endAtValue = 26;
+          sd.ticks.medium.step = 3.25;
+          sd.ticks.medium.endAtValue = 26;
+          sd.numbers.step = 6.5;
+          sd.numbers.endAtValue = 26;
+          sd.numbers.customOverrides = '0=E, 6.5=1/4, 13=1/2, 19.5=3/4, 26=F';
+          sd.needle.testValue = 19.5;
+        }
+      }
 
       list.push(
         createGaugeFromPreset('rpm', 0, 0, dEngine),

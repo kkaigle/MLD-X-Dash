@@ -35,6 +35,7 @@ export type GaugePresetType =
   | 'oil_press'
   | 'oil_temp'
   | 'fuel_press'
+  | 'fuel_qty_half'
   | 'cowl_flap'
   | 'fire_ext_press'
   // Other Useful / Hydraulic & Utility Gauges
@@ -203,7 +204,8 @@ export interface SubDialConfig {
   enabled: boolean;
   pivotXPct: number; // -100..+100 (% of main gauge radius from center)
   pivotYPct: number; // -100..+100 (% of main gauge radius from center)
-  radiusPct: number; // Sub-dial radius as % of main gauge radius (e.g. 58%)
+  radiusPct: number; // Sub-dial radius as % of main gauge radius (e.g. 62%)
+  circleHeightPct?: number; // Vertical height stretch % of sub-dial circle (default 100%)
   gradRingEnabled: boolean;
   gradRingRadiusPct: number;
   gradRingWidthPct: number;
@@ -263,6 +265,10 @@ export interface GaugeScaleConfig {
   startAngleDeg: number; // 0 = 12 o'clock, 90 = 3 o'clock
   sweepAngleDeg: number; // Positive = clockwise, Negative = counter-clockwise
   mirrorSymmetric: boolean;
+  scaleRadiusPct?: number; // Overall scale circle radius % relative to dial face (default 100)
+  circleHeightPct?: number; // Vertical height stretch % of the arc circle (default 100)
+  offsetXPct?: number; // Horizontal shift of scale pivot % (default 0)
+  offsetYPct?: number; // Vertical shift of scale pivot % (default 0, e.g. +24 for half-circle dome)
 }
 
 export interface GaugeItem {

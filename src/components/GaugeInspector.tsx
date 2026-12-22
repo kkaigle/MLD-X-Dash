@@ -27,9 +27,11 @@ type InspectorTab = 'sheet' | 'face' | 'subdials' | 'ticks' | 'text' | 'needle';
 interface GaugeInspectorProps {
   sheet: TextureSheetConfig;
   gauge: GaugeItem | null;
+  selectedPlacardId?: string | null;
   systemFonts: string[];
   onUpdateSheet: (patch: Partial<TextureSheetConfig>) => void;
   onUpdateGauge: (updater: (g: GaugeItem) => GaugeItem) => void;
+  onSaveGaugeAsPreset?: () => void;
 }
 
 const RESOLUTION_PRESETS: Array<{ label: string; w: number; h: number }> = [
@@ -65,9 +67,11 @@ const ColorInput: React.FC<{
 export const GaugeInspector: React.FC<GaugeInspectorProps> = ({
   sheet,
   gauge,
+  selectedPlacardId,
   systemFonts,
   onUpdateSheet,
   onUpdateGauge,
+  onSaveGaugeAsPreset,
 }) => {
   const [activeTab, setActiveTab] = useState<InspectorTab>('face');
 
@@ -236,12 +240,37 @@ export const GaugeInspector: React.FC<GaugeInspectorProps> = ({
     );
   };
 
-  const tabToShow: InspectorTab = !gauge ? 'sheet' : activeTab;
+  const tabToShow: InspectorTab =
+    !gauge || selectedPlacardId ? 'sheet' : activeTab;
 
   return (
     <aside className="right-inspector">
       <div className="win-titlebar" style={{ marginBottom: 4 }}>
-        <span>Properties {gauge ? `- ${gauge.name}` : '- Sheet'}</span>
+        <span
+          style={{
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          Properties{' '}
+          {selectedPlacardId
+            ? '- Selected Placard'
+            : gauge
+            ? `- ${gauge.name}`
+            : '- Sheet'}
+        </span>
+        {gauge && !selectedPlacardId && onSaveGaugeAsPreset && (
+          <button
+            type="button"
+            className="btn btn-sm"
+            style={{ height: 17, fontSize: 10.5, padding: '0 5px' }}
+            onClick={onSaveGaugeAsPreset}
+            title="Save this customized instrument into your permanent User Presets catalog"
+          >
+            Save Preset...
+          </button>
+        )}
       </div>
 
       {/* Authentic Win32 SysTabControl32 Tabs */}
@@ -453,7 +482,17 @@ export const GaugeInspector: React.FC<GaugeInspectorProps> = ({
                     ),
                   });
                 return (
-                  <div className="sub-item-box" key={st.id}>
+                  <div
+                    className="sub-item-box"
+                    key={st.id}
+                    style={
+                      selectedPlacardId === st.id
+                        ? {
+                            outline: '2px solid var(--win-focus-border)',
+                          }
+                        : undefined
+                    }
+                  >
                     <div className="sub-item-header">
                       <span className="sub-item-badge">Placard #{idx + 1}</span>
                       <label className="checkbox-row" style={{ flex: 1 }}>
@@ -777,6 +816,79 @@ export const GaugeInspector: React.FC<GaugeInspectorProps> = ({
                           patchSub((s) => ({
                             ...s,
                             radiusPct: Number(e.target.value),
+                          }))
+                        }
+                      />
+                    </div>
+                  </div>
+
+                  {/* Per-Sub-Dial Centered Arc Length & Circle Height Sliders */}
+                  <div className="field-row-2col">
+                    <div className="field-stack">
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                        }}
+                      >
+                        <span className="field-label">Arc Length:</span>
+                        <span className="input-mono">
+                          {Math.round(Math.abs(sub.scale.sweepAngleDeg))}°
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        className="win-trackbar"
+                        min={25}
+                        max={240}
+                        step={1}
+                        value={Math.round(Math.abs(sub.scale.sweepAngleDeg))}
+                        onChange={(e) => {
+                          const nextLen = Number(e.target.value);
+                          patchSub((s) => {
+                            const sign = s.scale.sweepAngleDeg < 0 ? -1 : 1;
+                            const mid =
+                              s.scale.startAngleDeg +
+                              s.scale.sweepAngleDeg / 2;
+                            const nextSweep = sign * nextLen;
+                            return {
+                              ...s,
+                              scale: {
+                                ...s.scale,
+                                startAngleDeg: Number(
+                                  (mid - nextSweep / 2).toFixed(1)
+                                ),
+                                sweepAngleDeg: nextSweep,
+                              },
+                            };
+                          });
+                        }}
+                      />
+                    </div>
+
+                    <div className="field-stack">
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                        }}
+                      >
+                        <span className="field-label">Circle Height:</span>
+                        <span className="input-mono">
+                          {Math.round(sub.circleHeightPct ?? 100)}%
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        className="win-trackbar"
+                        min={45}
+                        max={165}
+                        step={1}
+                        value={Math.round(sub.circleHeightPct ?? 100)}
+                        onChange={(e) =>
+                          patchSub((s) => ({
+                            ...s,
+                            circleHeightPct: Number(e.target.value),
                           }))
                         }
                       />
@@ -1621,98 +1733,479 @@ export const GaugeInspector: React.FC<GaugeInspectorProps> = ({
               )}
             </fieldset>
 
-            <fieldset className="win-groupbox">
-              <legend>Scale Range &amp; Sweep</legend>
-
-              <div className="field-row-2col">
-                <div className="field-stack">
-                  <span className="field-label">Min Value:</span>
-                  <input
-                    type="number"
-                    step="any"
-                    className="input input-mono"
-                    value={gauge.scale.minValue}
-                    onChange={(e) =>
-                      onUpdateGauge((g) => ({
-                        ...g,
-                        scale: { ...g.scale, minValue: Number(e.target.value) },
-                      }))
-                    }
-                  />
+            {/* ==================== ARC LENGTH & CIRCLE HEIGHT (ALL GAUGES) ==================== */}
+            {gauge.face.hidePrimaryScale &&
+            (gauge.subDials?.length ?? 0) > 0 ? (
+              <fieldset className="win-groupbox">
+                <legend>Arc Length &amp; Circle Height (Multi-Scale)</legend>
+                <div style={{ fontSize: 11, color: 'var(--win-text-muted)' }}>
+                  Adjusts arc sweep length, vertical circle height, and radius
+                  symmetrically across this instrument&apos;s sub-dials (or
+                  fine-tune each individually in the <b>Sub-Dials</b> tab).
                 </div>
-                <div className="field-stack">
-                  <span className="field-label">Max Value:</span>
-                  <input
-                    type="number"
-                    step="any"
-                    className="input input-mono"
-                    value={gauge.scale.maxValue}
-                    onChange={(e) =>
-                      onUpdateGauge((g) => ({
-                        ...g,
-                        scale: { ...g.scale, maxValue: Number(e.target.value) },
-                      }))
-                    }
-                  />
-                </div>
-              </div>
 
-              <div className="field-row-2col">
+                {(() => {
+                  const firstSub = gauge.subDials![0];
+                  const curArcLen = Math.round(
+                    Math.abs(firstSub.scale.sweepAngleDeg)
+                  );
+                  const curHeight = Math.round(
+                    firstSub.circleHeightPct ?? 100
+                  );
+                  const curRadius = Math.round(firstSub.radiusPct);
+                  const isLeftRightPair =
+                    gauge.subDials!.length === 2 &&
+                    Math.sign(gauge.subDials![0].pivotXPct) ===
+                      -Math.sign(gauge.subDials![1].pivotXPct) &&
+                    Math.abs(gauge.subDials![0].pivotXPct) > 5;
+                  const curSpread = Math.round(
+                    Math.abs(firstSub.pivotXPct)
+                  );
+
+                  return (
+                    <>
+                      <div className="field-stack">
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                          }}
+                        >
+                          <span className="field-label">
+                            Arc Length (Sweep):
+                          </span>
+                          <span className="input-mono">{curArcLen}°</span>
+                        </div>
+                        <input
+                          type="range"
+                          className="win-trackbar"
+                          min={35}
+                          max={215}
+                          step={1}
+                          value={curArcLen}
+                          onChange={(e) => {
+                            const nextLen = Number(e.target.value);
+                            onUpdateGauge((g) => ({
+                              ...g,
+                              subDials: (g.subDials ?? []).map((sd) => {
+                                const sign =
+                                  sd.scale.sweepAngleDeg < 0 ? -1 : 1;
+                                const mid =
+                                  sd.scale.startAngleDeg +
+                                  sd.scale.sweepAngleDeg / 2;
+                                const nextSweep = sign * nextLen;
+                                return {
+                                  ...sd,
+                                  scale: {
+                                    ...sd.scale,
+                                    startAngleDeg: Number(
+                                      (mid - nextSweep / 2).toFixed(2)
+                                    ),
+                                    sweepAngleDeg: nextSweep,
+                                  },
+                                };
+                              }),
+                            }));
+                          }}
+                        />
+                      </div>
+
+                      <div className="field-stack">
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                          }}
+                        >
+                          <span className="field-label">
+                            Circle Height (Vertical Stretch):
+                          </span>
+                          <span className="input-mono">{curHeight}%</span>
+                        </div>
+                        <input
+                          type="range"
+                          className="win-trackbar"
+                          min={45}
+                          max={165}
+                          step={1}
+                          value={curHeight}
+                          onChange={(e) => {
+                            const hVal = Number(e.target.value);
+                            onUpdateGauge((g) => ({
+                              ...g,
+                              subDials: (g.subDials ?? []).map((sd) => ({
+                                ...sd,
+                                circleHeightPct: hVal,
+                              })),
+                            }));
+                          }}
+                        />
+                      </div>
+
+                      <div className="field-stack">
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                          }}
+                        >
+                          <span className="field-label">
+                            Circle Radius / Size:
+                          </span>
+                          <span className="input-mono">{curRadius}%</span>
+                        </div>
+                        <input
+                          type="range"
+                          className="win-trackbar"
+                          min={30}
+                          max={100}
+                          step={1}
+                          value={curRadius}
+                          onChange={(e) => {
+                            const rVal = Number(e.target.value);
+                            onUpdateGauge((g) => ({
+                              ...g,
+                              subDials: (g.subDials ?? []).map((sd) => ({
+                                ...sd,
+                                radiusPct: rVal,
+                              })),
+                            }));
+                          }}
+                        />
+                      </div>
+
+                      {isLeftRightPair && (
+                        <div className="field-stack">
+                          <div
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                            }}
+                          >
+                            <span className="field-label">
+                              Inward )( Center Gap / Spread:
+                            </span>
+                            <span className="input-mono">±{curSpread}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            className="win-trackbar"
+                            min={30}
+                            max={95}
+                            step={1}
+                            value={curSpread}
+                            onChange={(e) => {
+                              const sp = Number(e.target.value);
+                              onUpdateGauge((g) => ({
+                                ...g,
+                                subDials: (g.subDials ?? []).map((sd) => ({
+                                  ...sd,
+                                  pivotXPct:
+                                    sd.pivotXPct < 0 ? -sp : sp,
+                                })),
+                              }));
+                            }}
+                          />
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
+              </fieldset>
+            ) : (
+              <fieldset className="win-groupbox">
+                <legend>Scale Range, Arc Length &amp; Circle Height</legend>
+
+                <div className="field-row-2col">
+                  <div className="field-stack">
+                    <span className="field-label">Min Value:</span>
+                    <input
+                      type="number"
+                      step="any"
+                      className="input input-mono"
+                      value={gauge.scale.minValue}
+                      onChange={(e) =>
+                        onUpdateGauge((g) => ({
+                          ...g,
+                          scale: {
+                            ...g.scale,
+                            minValue: Number(e.target.value),
+                          },
+                        }))
+                      }
+                    />
+                  </div>
+                  <div className="field-stack">
+                    <span className="field-label">Max Value:</span>
+                    <input
+                      type="number"
+                      step="any"
+                      className="input input-mono"
+                      value={gauge.scale.maxValue}
+                      onChange={(e) =>
+                        onUpdateGauge((g) => ({
+                          ...g,
+                          scale: {
+                            ...g.scale,
+                            maxValue: Number(e.target.value),
+                          },
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+
+                {/* Centered Arc Length Slider (keeps midpoint centered so half-circles expand evenly!) */}
                 <div className="field-stack">
-                  <span className="field-label">Start Angle (0=Top):</span>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                    }}
+                  >
+                    <span className="field-label">Arc Length (Sweep °):</span>
+                    <span className="input-mono">
+                      {Math.round(Math.abs(gauge.scale.sweepAngleDeg))}°
+                    </span>
+                  </div>
                   <input
-                    type="number"
+                    type="range"
+                    className="win-trackbar"
+                    min={25}
+                    max={360}
                     step={1}
-                    className="input input-mono"
-                    value={gauge.scale.startAngleDeg}
+                    value={Math.round(Math.abs(gauge.scale.sweepAngleDeg))}
+                    onChange={(e) => {
+                      const nextLen = Number(e.target.value);
+                      onUpdateGauge((g) => {
+                        if (g.scale.mirrorSymmetric) {
+                          return {
+                            ...g,
+                            scale: {
+                              ...g.scale,
+                              sweepAngleDeg: Math.min(180, nextLen),
+                            },
+                          };
+                        }
+                        const sign = g.scale.sweepAngleDeg < 0 ? -1 : 1;
+                        const mid =
+                          g.scale.startAngleDeg + g.scale.sweepAngleDeg / 2;
+                        const nextSweep = sign * nextLen;
+                        return {
+                          ...g,
+                          scale: {
+                            ...g.scale,
+                            startAngleDeg: Number(
+                              (mid - nextSweep / 2).toFixed(1)
+                            ),
+                            sweepAngleDeg: nextSweep,
+                          },
+                        };
+                      });
+                    }}
+                  />
+                  <div
+                    style={{
+                      display: 'flex',
+                      gap: 3,
+                      flexWrap: 'wrap',
+                      paddingTop: 2,
+                    }}
+                  >
+                    {(
+                      [
+                        ['1/3 Arc', 295, 130, 18],
+                        ['1/2 Circle', 275, 170, 22],
+                        ['3/4 Dial', 225, 270, 0],
+                        ['Full 320°', 20, 320, 0],
+                        ['360°', 0, 360, 0],
+                      ] as Array<[string, number, number, number]>
+                    ).map(([lbl, stDeg, swDeg, offY]) => (
+                      <button
+                        key={lbl}
+                        type="button"
+                        className="btn btn-sm"
+                        style={{ padding: '0 5px', height: 19, fontSize: 10.5 }}
+                        onClick={() =>
+                          onUpdateGauge((g) => ({
+                            ...g,
+                            scale: {
+                              ...g.scale,
+                              mirrorSymmetric: false,
+                              startAngleDeg: stDeg,
+                              sweepAngleDeg: swDeg,
+                              offsetYPct: offY,
+                            },
+                          }))
+                        }
+                      >
+                        {lbl}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Circle Height & Radius Sliders */}
+                <div className="field-row-2col">
+                  <div className="field-stack">
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                      }}
+                    >
+                      <span className="field-label">Circle Height:</span>
+                      <span className="input-mono">
+                        {Math.round(gauge.scale.circleHeightPct ?? 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      className="win-trackbar"
+                      min={40}
+                      max={160}
+                      step={1}
+                      value={Math.round(gauge.scale.circleHeightPct ?? 100)}
+                      onChange={(e) =>
+                        onUpdateGauge((g) => ({
+                          ...g,
+                          scale: {
+                            ...g.scale,
+                            circleHeightPct: Number(e.target.value),
+                          },
+                        }))
+                      }
+                    />
+                  </div>
+
+                  <div className="field-stack">
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                      }}
+                    >
+                      <span className="field-label">Circle Size:</span>
+                      <span className="input-mono">
+                        {Math.round(gauge.scale.scaleRadiusPct ?? 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      className="win-trackbar"
+                      min={35}
+                      max={125}
+                      step={1}
+                      value={Math.round(gauge.scale.scaleRadiusPct ?? 100)}
+                      onChange={(e) =>
+                        onUpdateGauge((g) => ({
+                          ...g,
+                          scale: {
+                            ...g.scale,
+                            scaleRadiusPct: Number(e.target.value),
+                          },
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+
+                <div className="field-row-2col">
+                  <div className="field-stack">
+                    <span className="field-label">Start Angle (0=Top):</span>
+                    <input
+                      type="number"
+                      step={1}
+                      className="input input-mono"
+                      value={gauge.scale.startAngleDeg}
+                      onChange={(e) =>
+                        onUpdateGauge((g) => ({
+                          ...g,
+                          scale: {
+                            ...g.scale,
+                            startAngleDeg: Number(e.target.value),
+                          },
+                        }))
+                      }
+                    />
+                  </div>
+                  <div className="field-stack">
+                    <span className="field-label">Sweep Angle (deg):</span>
+                    <input
+                      type="number"
+                      step={1}
+                      className="input input-mono"
+                      value={gauge.scale.sweepAngleDeg}
+                      onChange={(e) =>
+                        onUpdateGauge((g) => ({
+                          ...g,
+                          scale: {
+                            ...g.scale,
+                            sweepAngleDeg: Number(e.target.value),
+                          },
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+
+                <div className="field-row-2col">
+                  <div className="field-stack">
+                    <span className="field-label">Center Offset X %:</span>
+                    <input
+                      type="number"
+                      step={1}
+                      className="input input-mono"
+                      value={gauge.scale.offsetXPct ?? 0}
+                      onChange={(e) =>
+                        onUpdateGauge((g) => ({
+                          ...g,
+                          scale: {
+                            ...g.scale,
+                            offsetXPct: Number(e.target.value),
+                          },
+                        }))
+                      }
+                    />
+                  </div>
+                  <div className="field-stack">
+                    <span className="field-label">Center Offset Y %:</span>
+                    <input
+                      type="number"
+                      step={1}
+                      className="input input-mono"
+                      value={gauge.scale.offsetYPct ?? 0}
+                      onChange={(e) =>
+                        onUpdateGauge((g) => ({
+                          ...g,
+                          scale: {
+                            ...g.scale,
+                            offsetYPct: Number(e.target.value),
+                          },
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+
+                <label className="checkbox-row">
+                  <input
+                    type="checkbox"
+                    checked={gauge.scale.mirrorSymmetric}
                     onChange={(e) =>
                       onUpdateGauge((g) => ({
                         ...g,
                         scale: {
                           ...g.scale,
-                          startAngleDeg: Number(e.target.value),
+                          mirrorSymmetric: e.target.checked,
                         },
                       }))
                     }
                   />
-                </div>
-                <div className="field-stack">
-                  <span className="field-label">Sweep Angle (deg):</span>
-                  <input
-                    type="number"
-                    step={1}
-                    className="input input-mono"
-                    value={gauge.scale.sweepAngleDeg}
-                    onChange={(e) =>
-                      onUpdateGauge((g) => ({
-                        ...g,
-                        scale: {
-                          ...g.scale,
-                          sweepAngleDeg: Number(e.target.value),
-                        },
-                      }))
-                    }
-                  />
-                </div>
-              </div>
-
-              <label className="checkbox-row">
-                <input
-                  type="checkbox"
-                  checked={gauge.scale.mirrorSymmetric}
-                  onChange={(e) =>
-                    onUpdateGauge((g) => ({
-                      ...g,
-                      scale: {
-                        ...g.scale,
-                        mirrorSymmetric: e.target.checked,
-                      },
-                    }))
-                  }
-                />
-                Bidirectional Symmetric Scale (VSI Up/Down)
-              </label>
-            </fieldset>
+                  Bidirectional Symmetric Scale (VSI Up/Down)
+                </label>
+              </fieldset>
+            )}
 
             <fieldset className="win-groupbox">
               <legend>Sub-Windows &amp; Drum Cutouts</legend>
